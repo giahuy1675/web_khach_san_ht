@@ -1,0 +1,106 @@
+.header {
+  display: flex;
+  min-height: 64px;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #e8e6e2;
+  padding: 0 clamp(20px, 4vw, 48px);
+  background: #fff;
+}
+
+.brandLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 18px;
+  color: #252723;
+  text-decoration: none;
+}
+
+.menuMark {
+  display: grid;
+  width: 22px;
+  gap: 5px;
+}
+
+.menuMark span {
+  height: 1px;
+  background: currentColor;
+}
+
+.brand {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.brandName {
+  font-family: var(--font-brand);
+  font-size: 24px;
+  letter-spacing: 0.2em;
+  line-height: 1;
+}
+
+.brandCaption {
+  font-size: 8px;
+  letter-spacing: 0.15em;
+}
+
+.headerActions {
+  display: flex;
+  align-items: center;
+  gap: clamp(16px, 3vw, 36px);
+}
+
+.contact,
+.language {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  color: #343630;
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.contact svg,
+.language svg {
+  width: 19px;
+  height: 19px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.5;
+}
+
+.language {
+  gap: 6px;
+}
+
+.language svg {
+  width: 14px;
+  height: 14px;
+}
+
+@media (max-width: 640px) {
+  .header {
+    min-height: 60px;
+    padding-right: 16px;
+    padding-left: 16px;
+  }
+
+  .brandLink {
+    gap: 12px;
+  }
+
+  .brandName {
+    font-size: 21px;
+  }
+
+  .contact {
+    font-size: 0;
+  }
+
+  .headerActions {
+    gap: 16px;
+  }
+}

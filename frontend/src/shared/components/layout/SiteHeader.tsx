@@ -48,7 +48,7 @@ export default function SiteHeader() {
               <path d="m3 6 5 5 5-5" />
             </svg>
           </button>
-          <a
+          <Link
             className={`${styles.action} ${styles.login}`}
             href={siteConfig.login.href}
             aria-label={siteConfig.login.label}
@@ -58,7 +58,7 @@ export default function SiteHeader() {
               <path d="M4.5 21v-2a7.5 7.5 0 0 1 15 0v2" />
             </svg>
             <span>{siteConfig.login.label}</span>
-          </a>
+          </Link>
         </div>
       </div>
     </header>

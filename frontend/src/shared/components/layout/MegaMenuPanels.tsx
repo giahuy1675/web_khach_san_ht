@@ -1,6 +1,7 @@
 "use client";
 
 import Image from "next/image";
+import Link from "next/link";
 import { useState } from "react";
 import { megaMenuPanels } from "@/config/megaMenu";
 import styles from "./MegaMenuPanels.module.css";
@@ -136,12 +137,12 @@ export function RewardsPanel({ onClose }: PanelProps) {
         <p className={styles.introLead}>{subheading}</p>
         <p className={styles.introText}>{text}</p>
         <div className={styles.rewardsActions}>
-          <a className={styles.outlineButton} href={login.href} onClick={onClose}>
+          <Link className={styles.outlineButton} href={login.href} onClick={onClose}>
             {login.label}
-          </a>
-          <a className={styles.solidButton} href={register.href} onClick={onClose}>
+          </Link>
+          <Link className={styles.solidButton} href={register.href} onClick={onClose}>
             {register.label}
-          </a>
+          </Link>
         </div>
       </div>
 

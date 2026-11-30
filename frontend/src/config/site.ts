@@ -71,7 +71,7 @@ export const siteConfig = {
   },
   login: {
     label: "Đăng nhập",
-    href: "#dang-nhap",
+    href: "/dang-nhap",
   },
   footerText: "© River Hotel Hà Tiên",
   footer: {

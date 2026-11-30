@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { siteConfig } from "@/config/site";
-import SiteLayout from "@/shared/components/layout/SiteLayout";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -16,7 +15,7 @@ export default function RootLayout({
   return (
     <html lang="vi">
       <body suppressHydrationWarning>
-        <SiteLayout>{children}</SiteLayout>
+        {children}
       </body>
     </html>
   );

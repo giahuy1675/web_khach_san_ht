@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import styles from "./FooterLinkColumn.module.css";
 
@@ -44,7 +45,7 @@ export default function FooterLinkColumn({ sections }: { sections: readonly Foot
                 <ul className={styles.list}>
                   {section.links.map((link) => (
                     <li key={link.label}>
-                      <a href={link.href}>{link.label}</a>
+                      <Link href={link.href}>{link.label}</Link>
                     </li>
                   ))}
                 </ul>

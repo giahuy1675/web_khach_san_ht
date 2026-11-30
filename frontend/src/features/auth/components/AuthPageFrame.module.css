@@ -1,0 +1,190 @@
+.frame {
+  display: grid;
+  min-height: min(700px, calc(100svh - 64px));
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+}
+
+.formPanel {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 64px clamp(28px, 6vw, 90px);
+}
+
+.registrationFormPanel {
+  align-items: flex-start;
+  padding-top: clamp(72px, 7vw, 112px);
+}
+
+.content {
+  width: min(100%, 500px);
+}
+
+.backLink {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 42px;
+  color: #373a35;
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.backLink:hover,
+.backLink:focus-visible {
+  color: #8d7965;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.backLink svg {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.6;
+}
+
+.imagePanel {
+  position: relative;
+  min-height: 560px;
+  background: #6d7561;
+}
+
+.imageStage {
+  position: relative;
+  height: 100%;
+  min-height: 560px;
+  overflow: hidden;
+  background: #6d7561;
+}
+
+.registrationImagePanel {
+  position: sticky;
+  top: 0;
+  align-self: start;
+  height: 100svh;
+}
+
+.registrationImagePanel .imageCaption {
+  display: none;
+}
+
+.imageStage::after {
+  position: absolute;
+  inset: 35% 0 0;
+  background: linear-gradient(180deg, transparent, rgb(15 22 17 / 62%));
+  content: "";
+}
+
+.image {
+  object-fit: cover;
+  object-position: center;
+}
+
+.imageCaption {
+  position: absolute;
+  z-index: 1;
+  right: clamp(28px, 5vw, 72px);
+  bottom: clamp(36px, 6vw, 78px);
+  left: clamp(28px, 5vw, 72px);
+  color: #fff;
+}
+
+.eyebrow {
+  margin: 0 0 14px;
+  font-size: 11px;
+  letter-spacing: 0.18em;
+}
+
+.imageCaption h2 {
+  max-width: 420px;
+  margin: 0;
+  font-family: var(--font-brand);
+  font-size: clamp(28px, 3.3vw, 48px);
+  font-weight: 400;
+  line-height: 1.12;
+}
+
+.imageCaption p:last-child {
+  max-width: 390px;
+  margin: 16px 0 0;
+  color: rgb(255 255 255 / 88%);
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+@media (max-width: 820px) {
+  .frame {
+    min-height: auto;
+    grid-template-columns: 1fr;
+  }
+
+  .imagePanel {
+    min-height: 260px;
+    grid-row: 2;
+  }
+
+  .imageStage {
+    height: 260px;
+    min-height: 260px;
+  }
+
+  .registrationImagePanel {
+    position: relative;
+    top: auto;
+    height: auto;
+  }
+
+  .imageCaption {
+    right: 24px;
+    bottom: 24px;
+    left: 24px;
+  }
+
+  .imageCaption h2 {
+    max-width: 360px;
+    font-size: 32px;
+  }
+
+  .imageCaption p:last-child {
+    display: none;
+  }
+
+  .formPanel {
+    padding: 40px 24px 56px;
+  }
+
+  .content {
+    width: 100%;
+  }
+
+  .registrationFormPanel {
+    align-items: stretch;
+  }
+
+  .backLink {
+    margin-bottom: 28px;
+  }
+}
+
+@media (max-width: 480px) {
+  .imagePanel {
+    min-height: 210px;
+  }
+
+  .imageStage {
+    height: 210px;
+    min-height: 210px;
+  }
+
+  .imageCaption h2 {
+    font-size: 28px;
+  }
+
+  .formPanel {
+    padding: 32px 20px 44px;
+  }
+}

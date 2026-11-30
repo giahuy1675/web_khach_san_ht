@@ -66,8 +66,8 @@ export const megaMenuPanels = {
     heading: "Khám phá RiverRewards",
     subheading: "Chìa khóa đến thế giới đặc quyền của bạn",
     text: "Đăng ký và nhận ưu đãi độc quyền ngay từ lần đặt phòng đầu tiên. Chương trình của chúng tôi mang đến cho bạn những lợi ích và trải nghiệm độc đáo tại khách sạn.",
-    login: { label: "Đăng nhập", href: "#dang-nhap" },
-    register: { label: "Đăng ký", href: "#dang-nhap" },
+    login: { label: "Đăng nhập", href: "/dang-nhap" },
+    register: { label: "Đăng ký", href: "/dang-ky" },
     moreLabel: "Tìm hiểu thêm",
     slides: [
       {
@@ -75,7 +75,7 @@ export const megaMenuPanels = {
         heading: "Hơn cả một kỳ nghỉ",
         subheading: "Trở thành thành viên mang đến cho bạn những lợi ích độc quyền",
         text: "Tham gia RiverRewards và tích lũy, sử dụng hoặc tặng điểm khi bạn lưu trú, thưởng thức ẩm thực tại nhà hàng và thư giãn tại khu nghỉ dưỡng.",
-        href: "#dang-nhap",
+        href: "/dang-ky",
       },
       {
         image: "https://images.unsplash.com/photo-1517248135467-4c7edcad34c4?auto=format&fit=crop&w=600&q=80",

@@ -27,6 +27,9 @@ public class GuestConfiguration : IEntityTypeConfiguration<Guest>
         builder.Property(g => g.Nationality)
             .HasMaxLength(100);
 
+        builder.Property(g => g.DateOfBirth)
+            .HasColumnType("date");
+
         builder.Property(g => g.UserId)
             .HasMaxLength(450);
 

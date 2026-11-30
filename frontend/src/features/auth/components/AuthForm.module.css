@@ -1,0 +1,339 @@
+.title {
+  margin: 0;
+  color: #262823;
+  font-family: var(--font-brand);
+  font-size: clamp(34px, 3.5vw, 44px);
+  font-weight: 400;
+  line-height: 1.16;
+  text-wrap: balance;
+}
+
+.registrationTitle {
+  font-family: inherit;
+  font-size: clamp(32px, 3.2vw, 40px);
+  line-height: 1.25;
+}
+
+.registrationPrompt {
+  margin: 16px 0 34px;
+}
+
+.switchPrompt {
+  margin: 16px 0 34px;
+  color: #55574f;
+  font-size: 14px;
+}
+
+.registrationPrompt {
+  margin-top: 16px;
+}
+
+.textLink {
+  margin-left: 5px;
+  color: #3a3b36;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.textLink:hover,
+.textLink:focus-visible {
+  color: #8d7965;
+}
+
+.form {
+  display: grid;
+  gap: 23px;
+}
+
+.registrationForm {
+  gap: 32px;
+}
+
+.field {
+  display: grid;
+  gap: 9px;
+}
+
+.nationalityPicker {
+  position: relative;
+}
+
+.selectChevron {
+  position: absolute;
+  top: 50%;
+  right: 18px;
+  width: 16px;
+  height: 16px;
+  fill: none;
+  pointer-events: none;
+  stroke: #777871;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.4;
+  transform: translateY(-50%);
+}
+
+.nationalityTrigger {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding-right: 48px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.nationalityPlaceholder {
+  color: #777871;
+}
+
+.selectChevronOpen {
+  transform: translateY(-50%) rotate(180deg);
+}
+
+.nationalityPopover {
+  position: absolute;
+  z-index: 5;
+  top: calc(100% + 2px);
+  left: 0;
+  width: min(100%, 220px);
+  border: 1px solid #e0dfda;
+  background: #fff;
+  box-shadow: 0 4px 10px rgb(20 20 20 / 12%);
+}
+
+.nationalitySearchWrap {
+  display: flex;
+  min-height: 38px;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid #e3e2dd;
+  padding: 0 10px;
+  color: #85867f;
+}
+
+.nationalitySearchWrap svg {
+  width: 14px;
+  height: 14px;
+  flex: 0 0 auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-width: 1.5;
+}
+
+.nationalitySearch {
+  width: 100%;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  color: #252723;
+  font: inherit;
+  font-size: 13px;
+}
+
+.nationalitySearch::placeholder {
+  color: #a1a29c;
+}
+
+.nationalityOptions {
+  max-height: 270px;
+  overflow-y: auto;
+  padding: 0;
+}
+
+.nationalityOption {
+  display: block;
+  width: 100%;
+  min-height: 38px;
+  border: 0;
+  padding: 0 28px;
+  background: #fff;
+  color: #454741;
+  cursor: pointer;
+  font: inherit;
+  font-size: 11px;
+  text-align: left;
+  text-transform: uppercase;
+}
+
+.nationalityOption:hover,
+.nationalityOption:focus-visible,
+.nationalityOption[aria-selected="true"] {
+  background: #f3f3f1;
+  outline: 0;
+}
+
+.nationalityEmpty {
+  margin: 0;
+  padding: 12px;
+  color: #777871;
+  font-size: 12px;
+}
+
+.dateInput {
+  width: min(100%, 206px);
+}
+
+.label {
+  color: #33352f;
+  font-size: 14px;
+}
+
+.input,
+.passwordInput {
+  width: 100%;
+  min-height: 58px;
+  border: 1px solid #d5d4cf;
+  border-radius: 0;
+  padding: 0 16px;
+  background: #fff;
+  color: #252723;
+  font: inherit;
+  font-size: 15px;
+  outline: none;
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+}
+
+.input::placeholder,
+.passwordInput::placeholder {
+  color: #9a9b95;
+}
+
+.input:focus,
+.passwordInput:focus {
+  border-color: #777c69;
+  box-shadow: 0 0 0 3px rgb(119 124 105 / 13%);
+}
+
+.passwordWrap {
+  position: relative;
+}
+
+.passwordInput {
+  padding-right: 54px;
+}
+
+.passwordToggle {
+  position: absolute;
+  top: 50%;
+  right: 14px;
+  display: grid;
+  width: 28px;
+  height: 28px;
+  place-items: center;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  color: #676a62;
+  cursor: pointer;
+  transform: translateY(-50%);
+}
+
+.passwordToggle svg {
+  width: 21px;
+  height: 21px;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 1.5;
+}
+
+.supportRow {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: -14px;
+}
+
+.supportLink {
+  color: #55574f;
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.submit {
+  display: inline-flex;
+  min-height: 56px;
+  align-items: center;
+  justify-content: center;
+  border: 1px solid #8a847a;
+  padding: 0 20px;
+  background: #8a847a;
+  color: #fff;
+  cursor: pointer;
+  font: inherit;
+  font-size: 15px;
+  transition: background-color 160ms ease, border-color 160ms ease;
+}
+
+.submit:hover:not(:disabled),
+.submit:focus-visible {
+  border-color: #686e5b;
+  background: #686e5b;
+}
+
+.submit:disabled {
+  cursor: wait;
+  opacity: 0.72;
+}
+
+.feedback {
+  margin: -4px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.error {
+  color: #a1332d;
+}
+
+.success {
+  color: #4b684d;
+}
+
+.hint {
+  margin: -2px 0 0;
+  color: #777871;
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.successPanel {
+  display: grid;
+  gap: 14px;
+  padding: 20px;
+  border: 1px solid #d9e3d6;
+  background: #f5f8f3;
+}
+
+.successPanel h2 {
+  margin: 0;
+  color: #354d37;
+  font-family: var(--font-brand);
+  font-size: 24px;
+  font-weight: 400;
+}
+
+.successPanel p {
+  margin: 0;
+  color: #4d594a;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.successPanel .textLink {
+  width: fit-content;
+  margin: 0;
+}
+
+@media (max-width: 480px) {
+  .title {
+    font-size: 34px;
+  }
+
+  .registrationTitle {
+    font-size: 32px;
+  }
+}

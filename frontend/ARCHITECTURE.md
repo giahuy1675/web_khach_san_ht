@@ -4,14 +4,14 @@
 
 - Dự án: website giới thiệu River Hotel Hà Tiên, quy mô nhỏ.
 - Stack: Next.js 16 App Router, TypeScript strict, Tailwind CSS 4.
-- Deploy: static export lên GitHub Pages; chưa có backend/API, auth hoặc đa ngôn ngữ.
+- Deploy: static export lên GitHub Pages; backend ASP.NET Core API được cấu hình qua biến môi trường; auth email/mật khẩu thuộc feature `auth`.
 - Nội dung phòng hiện đặt trong feature; không tạo dữ liệu phòng giả khi chưa được xác nhận.
 - Tổ chức theo feature để phần giao diện, hook, service và kiểu dữ liệu nằm cùng domain.
 
 ## Cấu trúc
 
 ```text
-.env.example                     # Mẫu env; API URL để trống khi chưa có backend
+.env.example                     # Cấu hình API origin cho local development
 .github/
 └── copilot-instructions.md      # Nhắc Copilot đọc tài liệu này trước khi sửa code
 eslint.config.mjs
@@ -23,14 +23,27 @@ postcss.config.mjs               # Tailwind CSS 4
 public/images/mega-menu/         # Ảnh local cho các thẻ trong mega menu
 src/
 ├── app/
+│   ├── (auth)/
+│   │   ├── dang-ky/page.tsx     # Trang đăng ký
+│   │   ├── dang-nhap/page.tsx   # Trang đăng nhập
+│   │   └── layout.tsx           # Layout tài khoản
+│   ├── (site)/
+│   │   ├── phong/               # Danh sách và chi tiết phòng
+│   │   ├── layout.tsx           # Header/footer website
+│   │   └── page.tsx             # Ghép các feature trang chủ
 │   ├── globals.css              # Tailwind và reset toàn cục
-│   ├── layout.tsx               # Metadata và layout gốc
-│   └── page.tsx                 # Ghép các feature cho trang chủ
+│   └── layout.tsx               # Metadata và layout gốc
 ├── config/
+│   ├── auth.ts                  # Nội dung giao diện đăng nhập/đăng ký
 │   ├── bookingSearch.ts        # Nhãn và giá trị mặc định của thanh tìm kiếm
 │   ├── home.ts                  # Nội dung trang chủ
 │   └── site.ts                  # Thương hiệu, SEO, menu, liên hệ
 ├── features/
+│   ├── auth/
+│   │   ├── components/
+│   │   ├── services/authService.ts
+│   │   ├── types.ts
+│   │   └── index.ts
 │   ├── booking-search/
 │   │   ├── components/
 │   │   │   ├── BookingCalendar.tsx
@@ -77,8 +90,9 @@ tsconfig.json
 - Mỗi feature tự quản lý `components/`, `hooks/`, `services/`, `types.ts`, `index.ts`; thêm `data/` khi có nội dung tĩnh riêng.
 - Không import trực tiếp giữa hai feature. Phần dùng chung thực sự (từ hai feature trở lên) mới đưa vào `shared/`.
 - UI không gọi API; hook điều phối trạng thái, service lấy dữ liệu và ánh xạ DTO sang model.
-- Mọi request REST phải đi qua `shared/lib/apiClient.ts`; cấu hình base URL bằng `NEXT_PUBLIC_API_BASE_URL`.
-- Hiện dự án export tĩnh và chưa có API, nên feature phòng đọc dữ liệu nội bộ; khi có backend, chuyển service sang apiClient.
+- Mọi request REST phải đi qua `shared/lib/apiClient.ts`; cấu hình API origin bằng `NEXT_PUBLIC_API_BASE_URL` (local backend mặc định `http://localhost:5070`).
+- Dự án vẫn export tĩnh; route groups `(site)` và `(auth)` cung cấp layout riêng mà không làm đổi URL.
+- Feature `auth` dùng API đăng nhập Identity và đăng ký Customer kèm hồ sơ khách (họ tên, quốc tịch, điện thoại, ngày sinh); access token chỉ được lưu trong session của tab hiện tại.
 - Nội dung, SEO, menu và liên hệ đặt trong `config/` hoặc `data/`, không hardcode trong JSX.
 - Màu, font và spacing dùng token trong `styles/tokens.css`; component mới ưu tiên utility Tailwind.
 - TypeScript bật `strict`; không dùng `any`. Component nên nhỏ hơn khoảng 150 dòng và chỉ có một trách nhiệm.

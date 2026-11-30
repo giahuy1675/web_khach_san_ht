@@ -12,6 +12,8 @@ public class Guest : BaseAuditableEntity
 
     public string? Nationality { get; set; }
 
+    public DateOnly? DateOfBirth { get; set; }
+
     public string? UserId { get; set; }
 
     public string? Notes { get; set; }

@@ -13,7 +13,6 @@ type RoomPageProps = {
   params: Promise<{ roomId: string }>;
 };
 
-// Cần cho static export (GitHub Pages): mỗi phòng được dựng sẵn thành một trang.
 export const dynamicParams = false;
 
 export async function generateStaticParams() {

@@ -6,7 +6,7 @@ export const footerContent = {
           title: "GIỚI THIỆU VỀ",
           links: [
             { label: "Về River Hotel", href: "#gioi-thieu" },
-            { label: "RiverRewards", href: "#dang-nhap" },
+            { label: "RiverRewards", href: "/dang-nhap" },
             { label: "Ưu đãi đặc biệt", href: "#luu-tru" },
             { label: "Blog du lịch", href: "#gioi-thieu" },
             { label: "Câu chuyện của chúng tôi", href: "#gioi-thieu" },
@@ -21,7 +21,7 @@ export const footerContent = {
         {
           title: "ĐẶT PHÒNG",
           links: [
-            { label: "Quản lý đặt phòng", href: "#dang-nhap" },
+            { label: "Quản lý đặt phòng", href: "/dang-nhap" },
             { label: "Đặt phòng qua điện thoại", href: "#lien-he" },
             { label: "Chính sách hủy phòng", href: "#lien-he" },
           ],

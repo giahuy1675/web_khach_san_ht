@@ -1,9 +1,13 @@
-﻿using HotelManagement.Domain.Constants;
+﻿using HotelManagement.Application.Common.PhoneNumbers;
+using HotelManagement.Domain.Constants;
+using HotelManagement.Domain.Entities;
+using HotelManagement.Infrastructure.Data;
 using HotelManagement.Infrastructure.Identity;
 using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
 
 namespace HotelManagement.Web.Endpoints;
 
@@ -36,15 +40,54 @@ public class Users : IEndpointGroup
         CustomerRegistrationRequest request,
         UserManager<ApplicationUser> userManager,
         RoleManager<IdentityRole> roleManager,
+        ApplicationDbContext context,
         CancellationToken cancellationToken)
     {
         cancellationToken.ThrowIfCancellationRequested();
         var email = request.Email.Trim();
+        var firstName = request.FirstName.Trim();
+        var lastName = request.LastName.Trim();
+        var nationality = request.Nationality.Trim();
+        var validationErrors = new Dictionary<string, string[]>();
+
+        if (string.IsNullOrWhiteSpace(firstName) || string.IsNullOrWhiteSpace(lastName))
+        {
+            validationErrors["Name"] = ["Enter both your first and last name."];
+        }
+        else if (firstName.Length + lastName.Length + 1 > 200)
+        {
+            validationErrors["Name"] = ["Your full name must be 200 characters or fewer."];
+        }
+
+        if (string.IsNullOrWhiteSpace(nationality))
+        {
+            validationErrors[nameof(request.Nationality)] = ["Select your nationality."];
+        }
+
+        if (!PhoneNumberNormalizer.TryNormalize(request.PhoneNumber, out var phoneNumber))
+        {
+            validationErrors[nameof(request.PhoneNumber)] = [PhoneNumberNormalizer.InvalidPhoneNumberMessage];
+        }
+
+        var todayInVietnam = DateOnly.FromDateTime(
+            DateTimeOffset.UtcNow.ToOffset(TimeSpan.FromHours(7)).DateTime);
+        if (request.DateOfBirth is { } dateOfBirth && dateOfBirth > todayInVietnam)
+        {
+            validationErrors[nameof(request.DateOfBirth)] = ["Date of birth cannot be in the future."];
+        }
+
+        if (validationErrors.Count > 0)
+        {
+            return TypedResults.ValidationProblem(validationErrors);
+        }
+
         var user = new ApplicationUser
         {
             UserName = email,
             Email = email
         };
+
+        await using var transaction = await context.Database.BeginTransactionAsync(cancellationToken);
 
         var createResult = await userManager.CreateAsync(user, request.Password);
         if (!createResult.Succeeded)
@@ -55,14 +98,8 @@ public class Users : IEndpointGroup
         if (!await roleManager.RoleExistsAsync(Roles.Customer))
         {
             var roleResult = await roleManager.CreateAsync(new IdentityRole(Roles.Customer));
-            if (!roleResult.Succeeded)
+            if (!roleResult.Succeeded && !await roleManager.RoleExistsAsync(Roles.Customer))
             {
-                var rollbackResult = await userManager.DeleteAsync(user);
-                if (!rollbackResult.Succeeded)
-                {
-                    throw new InvalidOperationException("Failed to roll back the customer account after role creation failed.");
-                }
-
                 return TypedResults.ValidationProblem(ToIdentityErrors(roleResult));
             }
         }
@@ -70,14 +107,20 @@ public class Users : IEndpointGroup
         var addRoleResult = await userManager.AddToRoleAsync(user, Roles.Customer);
         if (!addRoleResult.Succeeded)
         {
-            var rollbackResult = await userManager.DeleteAsync(user);
-            if (!rollbackResult.Succeeded)
-            {
-                throw new InvalidOperationException("Failed to roll back the customer account after role assignment failed.");
-            }
-
             return TypedResults.ValidationProblem(ToIdentityErrors(addRoleResult));
         }
+
+        context.Guests.Add(new Guest
+        {
+            FullName = $"{lastName} {firstName}",
+            PhoneNumber = phoneNumber,
+            Email = email,
+            Nationality = nationality,
+            DateOfBirth = request.DateOfBirth,
+            UserId = user.Id
+        });
+        await context.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
 
         return TypedResults.Ok(new CustomerRegistrationResponse(user.Id, email));
     }
@@ -202,7 +245,21 @@ public sealed record CustomerRegistrationRequest
     [Required, EmailAddress, MaxLength(256)]
     public required string Email { get; init; }
 
-    [Required]
+    [Required, MaxLength(100)]
+    public required string FirstName { get; init; }
+
+    [Required, MaxLength(100)]
+    public required string LastName { get; init; }
+
+    [Required, MaxLength(100)]
+    public required string Nationality { get; init; }
+
+    [Required, MaxLength(30)]
+    public required string PhoneNumber { get; init; }
+
+    public DateOnly? DateOfBirth { get; init; }
+
+    [Required, MinLength(12)]
     public required string Password { get; init; }
 }
 
