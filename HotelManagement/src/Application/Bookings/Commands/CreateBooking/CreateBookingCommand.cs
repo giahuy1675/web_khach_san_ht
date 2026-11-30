@@ -1,0 +1,178 @@
+using System.Data;
+using FluentValidation.Results;
+using HotelManagement.Application.Bookings.Models;
+using HotelManagement.Application.Common.Exceptions;
+using HotelManagement.Application.Common.Interfaces;
+using HotelManagement.Application.Common.Security;
+using HotelManagement.Domain.Constants;
+using HotelManagement.Domain.Entities;
+using HotelManagement.Domain.Enums;
+
+namespace HotelManagement.Application.Bookings.Commands.CreateBooking;
+
+[Authorize(Roles = Roles.Customer)]
+public sealed record CreateBookingCommand(
+    int RoomTypeId,
+    DateOnly CheckInDate,
+    DateOnly CheckOutDate,
+    int Adults,
+    int Children,
+    bool PetsIncluded,
+    string GuestFullName,
+    string GuestPhoneNumber,
+    string? GuestEmail,
+    string? SpecialRequests) : IRequest<BookingDto>;
+
+public sealed class CreateBookingCommandHandler(
+    IApplicationDbContext context,
+    IUser user) : IRequestHandler<CreateBookingCommand, BookingDto>
+{
+    public async Task<BookingDto> Handle(
+        CreateBookingCommand request,
+        CancellationToken cancellationToken)
+    {
+        var userId = user.Id;
+        if (string.IsNullOrWhiteSpace(userId))
+        {
+            throw new UnauthorizedAccessException();
+        }
+
+        await using var transaction = await context.Database.BeginTransactionAsync(
+            IsolationLevel.Serializable,
+            cancellationToken);
+
+        var roomType = await context.RoomTypes
+            .FirstOrDefaultAsync(
+                type => type.Id == request.RoomTypeId && type.IsActive,
+                cancellationToken);
+
+        if (roomType is null)
+        {
+            throw new NotFoundException(
+                nameof(RoomType),
+                $"Room type with ID '{request.RoomTypeId}' was not found.");
+        }
+
+        if (request.Adults > roomType.MaxAdults
+            || request.Children > roomType.MaxChildren
+            || request.Adults + request.Children > roomType.MaxOccupancy)
+        {
+            throw new HotelManagement.Application.Common.Exceptions.ValidationException(
+            [
+                new ValidationFailure(nameof(request.Adults), "Guest count exceeds this room type's capacity.")
+            ]);
+        }
+
+        if (request.PetsIncluded && !roomType.AllowsPets)
+        {
+            throw new HotelManagement.Application.Common.Exceptions.ValidationException(
+            [
+                new ValidationFailure(nameof(request.PetsIncluded), "This room type does not allow pets.")
+            ]);
+        }
+
+        var availableCounts = await RoomAvailabilityCalculator.GetAvailableCountsAsync(
+            context,
+            [roomType.Id],
+            request.CheckInDate,
+            request.CheckOutDate,
+            cancellationToken);
+
+        if (availableCounts.GetValueOrDefault(roomType.Id) < 1)
+        {
+            throw new BookingConflictException("The selected room type is no longer available for these dates.");
+        }
+
+        var guest = await context.Guests
+            .FirstOrDefaultAsync(existingGuest => existingGuest.UserId == userId, cancellationToken);
+
+        if (guest is null)
+        {
+            guest = new Guest
+            {
+                UserId = userId,
+                FullName = request.GuestFullName.Trim(),
+                PhoneNumber = request.GuestPhoneNumber.Trim(),
+                Email = request.GuestEmail?.Trim()
+            };
+            context.Guests.Add(guest);
+        }
+        else
+        {
+            guest.FullName = request.GuestFullName.Trim();
+            guest.PhoneNumber = request.GuestPhoneNumber.Trim();
+            guest.Email = request.GuestEmail?.Trim();
+        }
+
+        var nights = request.CheckOutDate.DayNumber - request.CheckInDate.DayNumber;
+        var total = roomType.BasePricePerNight * nights;
+        var booking = new Booking
+        {
+            BookingCode = $"HT-{Guid.NewGuid():N}".ToUpperInvariant(),
+            Guest = guest,
+            CheckInDate = request.CheckInDate,
+            CheckOutDate = request.CheckOutDate,
+            Adults = request.Adults,
+            Children = request.Children,
+            PetsIncluded = request.PetsIncluded,
+            Status = BookingStatus.Pending,
+            SubTotal = total,
+            TotalAmount = total,
+            BookingRooms =
+            {
+                new BookingRoom
+                {
+                    RoomType = roomType,
+                    PricePerNight = roomType.BasePricePerNight,
+                    Nights = nights
+                }
+            },
+            SpecialRequests = request.SpecialRequests?.Trim()
+        };
+
+        context.Bookings.Add(booking);
+        await context.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
+
+        return BookingDto.FromEntity(booking);
+    }
+}
+
+public sealed class CreateBookingCommandValidator : AbstractValidator<CreateBookingCommand>
+{
+    public CreateBookingCommandValidator()
+    {
+        RuleFor(command => command.RoomTypeId)
+            .GreaterThan(0);
+
+        RuleFor(command => command.CheckInDate)
+            .Must(date => date >= DateOnly.FromDateTime(DateTime.Today))
+            .WithMessage("Check-in date cannot be in the past.");
+
+        RuleFor(command => command.CheckOutDate)
+            .Must((command, date) => date > command.CheckInDate)
+            .WithMessage("Check-out date must be after check-in date.");
+
+        RuleFor(command => command.Adults)
+            .GreaterThan(0);
+
+        RuleFor(command => command.Children)
+            .GreaterThanOrEqualTo(0);
+
+        RuleFor(command => command.GuestFullName)
+            .NotEmpty()
+            .MaximumLength(200);
+
+        RuleFor(command => command.GuestPhoneNumber)
+            .NotEmpty()
+            .MaximumLength(30);
+
+        RuleFor(command => command.GuestEmail)
+            .EmailAddress()
+            .MaximumLength(256)
+            .When(command => !string.IsNullOrWhiteSpace(command.GuestEmail));
+
+        RuleFor(command => command.SpecialRequests)
+            .MaximumLength(1000);
+    }
+}

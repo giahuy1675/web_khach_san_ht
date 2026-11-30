@@ -1,6 +1,8 @@
 using HotelManagement.Application.Common.Exceptions;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+using Npgsql;
 
 namespace HotelManagement.Web.Infrastructure;
 
@@ -39,6 +41,33 @@ public class ProblemDetailsExceptionHandler : IExceptionHandler
                 Status = StatusCodes.Status403Forbidden,
                 Title = "Forbidden",
                 Type = "https://tools.ietf.org/html/rfc9110#section-15.5.4"
+            }),
+            BookingConflictException => (StatusCodes.Status409Conflict, new ProblemDetails
+            {
+                Status = StatusCodes.Status409Conflict,
+                Title = "Booking conflict",
+                Detail = exception.Message
+            }),
+            ResourceConflictException => (StatusCodes.Status409Conflict, new ProblemDetails
+            {
+                Status = StatusCodes.Status409Conflict,
+                Title = "Resource conflict",
+                Detail = exception.Message
+            }),
+            PostgresException { SqlState: PostgresErrorCodes.SerializationFailure } => (StatusCodes.Status409Conflict, new ProblemDetails
+            {
+                Status = StatusCodes.Status409Conflict,
+                Title = "Booking availability changed",
+                Detail = "Please retry the booking request."
+            }),
+            DbUpdateException
+            {
+                InnerException: PostgresException { SqlState: PostgresErrorCodes.UniqueViolation }
+            } => (StatusCodes.Status409Conflict, new ProblemDetails
+            {
+                Status = StatusCodes.Status409Conflict,
+                Title = "Duplicate resource",
+                Detail = "A resource with one of the supplied unique values already exists."
             }),
             _ => (-1, null)
         };

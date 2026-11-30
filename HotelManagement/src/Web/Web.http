@@ -137,3 +137,270 @@ DELETE {{Web_HostAddress}}/api/TodoItems/1
 Authorization: Bearer {{BearerToken}}
 
 ###
+
+@CustomerEmail=customer@example.com
+@CustomerPassword=<Choose a valid local password>
+@CustomerToken=<Customer access token>
+@StaffToken=<Receptionist or administrator access token>
+@AdminToken=<Administrator access token>
+@ReceptionistEmail=receptionist@example.com
+@ReceptionistPassword=<Choose a valid local password>
+@ReceptionistId=<ID returned by the receptionist create request>
+@RoomTypeId=1
+@ManagedRoomTypeId=<ID returned by the room type create request>
+@BookingId=1
+@BookingRoomId=1
+@RoomId=1
+@ManagedRoomId=<ID returned by the room create request>
+@CheckInDate=2027-02-20
+@CheckOutDate=2027-02-22
+
+### Register a customer (assigns only the Customer role)
+POST {{Web_HostAddress}}/api/Users/register-customer
+Content-Type: application/json
+
+{
+  "email": "{{CustomerEmail}}",
+  "password": "{{CustomerPassword}}"
+}
+
+###
+
+### Log in as customer and copy the returned accessToken to @CustomerToken
+POST {{Web_HostAddress}}/api/Users/Login?useCookies=false
+Content-Type: application/json
+
+{
+  "email": "{{CustomerEmail}}",
+  "password": "{{CustomerPassword}}"
+}
+
+###
+
+### Create a receptionist account (Administrator only)
+POST {{Web_HostAddress}}/api/Users/staff
+Authorization: Bearer {{AdminToken}}
+Content-Type: application/json
+
+{
+  "email": "{{ReceptionistEmail}}",
+  "password": "{{ReceptionistPassword}}"
+}
+
+###
+
+### List receptionist accounts (Administrator only)
+GET {{Web_HostAddress}}/api/Users/staff
+Authorization: Bearer {{AdminToken}}
+
+###
+
+### Get a receptionist account (Administrator only)
+GET {{Web_HostAddress}}/api/Users/staff/{{ReceptionistId}}
+Authorization: Bearer {{AdminToken}}
+
+###
+
+### Search availability (public)
+GET {{Web_HostAddress}}/api/Bookings/availability?checkInDate={{CheckInDate}}&checkOutDate={{CheckOutDate}}&adults=2&children=0&petsIncluded=false
+
+###
+
+### Create a booking (Customer)
+POST {{Web_HostAddress}}/api/Bookings
+Authorization: Bearer {{CustomerToken}}
+Content-Type: application/json
+
+{
+  "roomTypeId": {{RoomTypeId}},
+  "checkInDate": "{{CheckInDate}}",
+  "checkOutDate": "{{CheckOutDate}}",
+  "adults": 2,
+  "children": 0,
+  "petsIncluded": false,
+  "guestFullName": "Nguyen Van A",
+  "guestPhoneNumber": "0900000000",
+  "guestEmail": "{{CustomerEmail}}",
+  "specialRequests": "Late arrival"
+}
+
+###
+
+### List my bookings (Customer)
+GET {{Web_HostAddress}}/api/Bookings/mine
+Authorization: Bearer {{CustomerToken}}
+
+###
+
+### Get a booking (owner or staff)
+GET {{Web_HostAddress}}/api/Bookings/{{BookingId}}
+Authorization: Bearer {{CustomerToken}}
+
+###
+
+### Cancel my booking (Customer; pending or confirmed only)
+POST {{Web_HostAddress}}/api/Bookings/{{BookingId}}/cancel
+Authorization: Bearer {{CustomerToken}}
+
+###
+
+### List bookings (Receptionist or Administrator)
+GET {{Web_HostAddress}}/api/Bookings
+Authorization: Bearer {{StaffToken}}
+
+###
+
+### Assign a physical room (Receptionist or Administrator)
+POST {{Web_HostAddress}}/api/Bookings/{{BookingId}}/rooms/{{BookingRoomId}}/assign
+Authorization: Bearer {{StaffToken}}
+Content-Type: application/json
+
+{
+  "roomId": {{RoomId}}
+}
+
+###
+
+### Confirm a booking (Receptionist or Administrator)
+PUT {{Web_HostAddress}}/api/Bookings/{{BookingId}}/status
+Authorization: Bearer {{StaffToken}}
+Content-Type: application/json
+
+{
+  "status": "Confirmed"
+}
+
+###
+
+### List active room types (public)
+GET {{Web_HostAddress}}/api/RoomTypes
+
+###
+
+### Get a room type (public)
+GET {{Web_HostAddress}}/api/RoomTypes/{{RoomTypeId}}
+
+###
+
+### List room types for management (Administrator)
+GET {{Web_HostAddress}}/api/RoomTypes/manage?includeInactive=true
+Authorization: Bearer {{AdminToken}}
+
+###
+
+### Create a room type (Administrator)
+POST {{Web_HostAddress}}/api/RoomTypes
+Authorization: Bearer {{AdminToken}}
+Content-Type: application/json
+
+{
+  "code": "economy",
+  "name": "Phòng tiết kiệm",
+  "description": "Phòng nghỉ cơ bản.",
+  "basePricePerNight": 900000,
+  "areaSqm": 22,
+  "bedType": "Giường đôi",
+  "viewType": "Tầm nhìn thành phố",
+  "maxAdults": 2,
+  "maxChildren": 0,
+  "maxOccupancy": 2,
+  "allowsPets": false
+}
+
+###
+
+### Update or reactivate a room type (Administrator)
+PUT {{Web_HostAddress}}/api/RoomTypes/{{ManagedRoomTypeId}}
+Authorization: Bearer {{AdminToken}}
+Content-Type: application/json
+
+{
+  "code": "economy",
+  "name": "Phòng tiết kiệm",
+  "description": "Phòng nghỉ cơ bản.",
+  "basePricePerNight": 950000,
+  "areaSqm": 22,
+  "bedType": "Giường đôi",
+  "viewType": "Tầm nhìn thành phố",
+  "maxAdults": 2,
+  "maxChildren": 0,
+  "maxOccupancy": 2,
+  "allowsPets": false,
+  "isActive": true
+}
+
+###
+
+### Deactivate a room type without deleting booking history (Administrator)
+DELETE {{Web_HostAddress}}/api/RoomTypes/{{ManagedRoomTypeId}}
+Authorization: Bearer {{AdminToken}}
+
+###
+
+### List rooms (Receptionist or Administrator)
+GET {{Web_HostAddress}}/api/Rooms?roomTypeId={{RoomTypeId}}
+Authorization: Bearer {{StaffToken}}
+
+###
+
+### List rooms available for assignment to a booking (Receptionist or Administrator)
+GET {{Web_HostAddress}}/api/Rooms/assignable?bookingId={{BookingId}}&bookingRoomId={{BookingRoomId}}
+Authorization: Bearer {{StaffToken}}
+
+###
+
+### Create a physical room (Administrator)
+POST {{Web_HostAddress}}/api/Rooms
+Authorization: Bearer {{AdminToken}}
+Content-Type: application/json
+
+{
+  "roomNumber": "601",
+  "floor": 6,
+  "roomTypeId": {{RoomTypeId}},
+  "notes": "Phòng gần thang máy"
+}
+
+###
+
+### Update a physical room (Administrator)
+PUT {{Web_HostAddress}}/api/Rooms/{{ManagedRoomId}}
+Authorization: Bearer {{AdminToken}}
+Content-Type: application/json
+
+{
+  "roomNumber": "601",
+  "floor": 6,
+  "roomTypeId": {{RoomTypeId}},
+  "notes": "Phòng gần thang máy"
+}
+
+###
+
+### Mark a room for cleaning (Receptionist or Administrator)
+PUT {{Web_HostAddress}}/api/Rooms/{{ManagedRoomId}}/status
+Authorization: Bearer {{StaffToken}}
+Content-Type: application/json
+
+{
+  "status": "Cleaning"
+}
+
+###
+
+### Mark a room available after cleaning (Receptionist or Administrator)
+PUT {{Web_HostAddress}}/api/Rooms/{{ManagedRoomId}}/status
+Authorization: Bearer {{StaffToken}}
+Content-Type: application/json
+
+{
+  "status": "Available"
+}
+
+###
+
+### Delete an unused physical room (Administrator)
+DELETE {{Web_HostAddress}}/api/Rooms/{{ManagedRoomId}}
+Authorization: Bearer {{AdminToken}}
+
+###

@@ -1,0 +1,77 @@
+using HotelManagement.Domain.Entities;
+using HotelManagement.Domain.Enums;
+
+namespace HotelManagement.Application.Bookings.Models;
+
+/// <summary>Represents a room included in a booking.</summary>
+public sealed record BookingRoomDto(
+    int Id,
+    int RoomTypeId,
+    string RoomTypeName,
+    int? RoomId,
+    string? RoomNumber,
+    decimal PricePerNight,
+    int Nights);
+
+/// <summary>Represents a booking visible to its customer or hotel staff.</summary>
+public sealed record BookingDto(
+    int Id,
+    string BookingCode,
+    string GuestName,
+    string GuestPhoneNumber,
+    string? GuestEmail,
+    DateOnly CheckInDate,
+    DateOnly CheckOutDate,
+    int Adults,
+    int Children,
+    bool PetsIncluded,
+    BookingStatus Status,
+    decimal SubTotal,
+    decimal DiscountAmount,
+    decimal TotalAmount,
+    decimal PaidAmount,
+    string? SpecialRequests,
+    IReadOnlyList<BookingRoomDto> Rooms)
+{
+    public static BookingDto FromEntity(Booking booking) => new(
+        booking.Id,
+        booking.BookingCode,
+        booking.Guest.FullName,
+        booking.Guest.PhoneNumber,
+        booking.Guest.Email,
+        booking.CheckInDate,
+        booking.CheckOutDate,
+        booking.Adults,
+        booking.Children,
+        booking.PetsIncluded,
+        booking.Status,
+        booking.SubTotal,
+        booking.DiscountAmount,
+        booking.TotalAmount,
+        booking.PaidAmount,
+        booking.SpecialRequests,
+        booking.BookingRooms.Select(room => new BookingRoomDto(
+            room.Id,
+            room.RoomTypeId,
+            room.RoomType.Name,
+            room.RoomId,
+            room.Room?.RoomNumber,
+            room.PricePerNight,
+            room.Nights)).ToList());
+}
+
+/// <summary>Represents an available room type for the requested dates and guests.</summary>
+public sealed record RoomAvailabilityDto(
+    int RoomTypeId,
+    string Code,
+    string Name,
+    string Description,
+    decimal PricePerNight,
+    int AreaSqm,
+    string BedType,
+    string ViewType,
+    int MaxAdults,
+    int MaxChildren,
+    int MaxOccupancy,
+    bool AllowsPets,
+    int AvailableRooms);

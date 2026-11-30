@@ -1,4 +1,6 @@
-﻿using HotelManagement.Infrastructure.Identity;
+﻿using HotelManagement.Domain.Constants;
+using HotelManagement.Infrastructure.Identity;
+using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -11,7 +13,150 @@ public class Users : IEndpointGroup
     {
         groupBuilder.MapIdentityApi<ApplicationUser>();
 
+        groupBuilder.MapPost(RegisterCustomer, "register-customer")
+            .AllowAnonymous();
+
+        groupBuilder.MapGet(GetReceptionists, "staff")
+            .RequireAuthorization(policy => policy.RequireRole(Roles.Administrator));
+
+        groupBuilder.MapGet(GetReceptionistById, "staff/{id}")
+            .RequireAuthorization(policy => policy.RequireRole(Roles.Administrator))
+            .Produces(StatusCodes.Status404NotFound);
+
+        groupBuilder.MapPost(CreateReceptionist, "staff")
+            .RequireAuthorization(policy => policy.RequireRole(Roles.Administrator))
+            .Produces(StatusCodes.Status400BadRequest);
+
         groupBuilder.MapPost(Logout, "logout").RequireAuthorization();
+    }
+
+    [EndpointSummary("Register a customer account")]
+    [EndpointDescription("Creates a new account with the Customer role. Use the Identity login endpoint to obtain an access token.")]
+    public static async Task<Results<Ok<CustomerRegistrationResponse>, ValidationProblem>> RegisterCustomer(
+        CustomerRegistrationRequest request,
+        UserManager<ApplicationUser> userManager,
+        RoleManager<IdentityRole> roleManager,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var email = request.Email.Trim();
+        var user = new ApplicationUser
+        {
+            UserName = email,
+            Email = email
+        };
+
+        var createResult = await userManager.CreateAsync(user, request.Password);
+        if (!createResult.Succeeded)
+        {
+            return TypedResults.ValidationProblem(ToIdentityErrors(createResult));
+        }
+
+        if (!await roleManager.RoleExistsAsync(Roles.Customer))
+        {
+            var roleResult = await roleManager.CreateAsync(new IdentityRole(Roles.Customer));
+            if (!roleResult.Succeeded)
+            {
+                var rollbackResult = await userManager.DeleteAsync(user);
+                if (!rollbackResult.Succeeded)
+                {
+                    throw new InvalidOperationException("Failed to roll back the customer account after role creation failed.");
+                }
+
+                return TypedResults.ValidationProblem(ToIdentityErrors(roleResult));
+            }
+        }
+
+        var addRoleResult = await userManager.AddToRoleAsync(user, Roles.Customer);
+        if (!addRoleResult.Succeeded)
+        {
+            var rollbackResult = await userManager.DeleteAsync(user);
+            if (!rollbackResult.Succeeded)
+            {
+                throw new InvalidOperationException("Failed to roll back the customer account after role assignment failed.");
+            }
+
+            return TypedResults.ValidationProblem(ToIdentityErrors(addRoleResult));
+        }
+
+        return TypedResults.Ok(new CustomerRegistrationResponse(user.Id, email));
+    }
+
+    [EndpointSummary("List receptionist accounts")]
+    [EndpointDescription("Returns receptionist accounts. Administrators only.")]
+    public static async Task<Ok<IReadOnlyList<StaffAccountResponse>>> GetReceptionists(
+        UserManager<ApplicationUser> userManager,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var users = await userManager.GetUsersInRoleAsync(Roles.Receptionist);
+        var now = DateTimeOffset.UtcNow;
+
+        return TypedResults.Ok<IReadOnlyList<StaffAccountResponse>>(
+            users.Select(user => ToStaffResponse(user, now)).ToList());
+    }
+
+    [EndpointSummary("Get a receptionist account")]
+    [EndpointDescription("Returns a receptionist account by ID. Administrators only.")]
+    public static async Task<Ok<StaffAccountResponse>> GetReceptionistById(
+        string id,
+        UserManager<ApplicationUser> userManager,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var user = await userManager.FindByIdAsync(id);
+        if (user is null || !await userManager.IsInRoleAsync(user, Roles.Receptionist))
+        {
+            throw new NotFoundException(
+                nameof(ApplicationUser),
+                "The receptionist account was not found.");
+        }
+
+        return TypedResults.Ok(ToStaffResponse(user, DateTimeOffset.UtcNow));
+    }
+
+    [EndpointSummary("Create a receptionist account")]
+    [EndpointDescription("Creates a user with only the Receptionist role. Administrators only.")]
+    public static async Task<Results<Created<StaffAccountResponse>, ValidationProblem>> CreateReceptionist(
+        CreateReceptionistRequest request,
+        UserManager<ApplicationUser> userManager,
+        RoleManager<IdentityRole> roleManager,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var email = request.Email.Trim();
+        var user = new ApplicationUser
+        {
+            UserName = email,
+            Email = email
+        };
+
+        var createResult = await userManager.CreateAsync(user, request.Password);
+        if (!createResult.Succeeded)
+        {
+            return TypedResults.ValidationProblem(ToIdentityErrors(createResult));
+        }
+
+        if (!await roleManager.RoleExistsAsync(Roles.Receptionist))
+        {
+            var roleResult = await roleManager.CreateAsync(new IdentityRole(Roles.Receptionist));
+            if (!roleResult.Succeeded
+                && !await roleManager.RoleExistsAsync(Roles.Receptionist))
+            {
+                await RollBackCreatedUserAsync(userManager, user);
+                return TypedResults.ValidationProblem(ToIdentityErrors(roleResult));
+            }
+        }
+
+        var addRoleResult = await userManager.AddToRoleAsync(user, Roles.Receptionist);
+        if (!addRoleResult.Succeeded)
+        {
+            await RollBackCreatedUserAsync(userManager, user);
+            return TypedResults.ValidationProblem(ToIdentityErrors(addRoleResult));
+        }
+
+        var response = ToStaffResponse(user, DateTimeOffset.UtcNow);
+        return TypedResults.Created($"/api/Users/staff/{user.Id}", response);
     }
 
     [EndpointSummary("Log out")]
@@ -26,4 +171,53 @@ public class Users : IEndpointGroup
 
         return TypedResults.Unauthorized();
     }
+
+    private static Dictionary<string, string[]> ToIdentityErrors(IdentityResult result) =>
+        new()
+        {
+            ["Identity"] = result.Errors.Select(error => error.Description).ToArray()
+        };
+
+    private static StaffAccountResponse ToStaffResponse(
+        ApplicationUser user,
+        DateTimeOffset now) =>
+        new(user.Id, user.Email ?? string.Empty, user.LockoutEnd > now);
+
+    private static async Task RollBackCreatedUserAsync(
+        UserManager<ApplicationUser> userManager,
+        ApplicationUser user)
+    {
+        var rollbackResult = await userManager.DeleteAsync(user);
+        if (!rollbackResult.Succeeded)
+        {
+            throw new InvalidOperationException(
+                "Failed to roll back the receptionist account after role setup failed.");
+        }
+    }
 }
+
+/// <summary>Credentials used to register a customer account.</summary>
+public sealed record CustomerRegistrationRequest
+{
+    [Required, EmailAddress, MaxLength(256)]
+    public required string Email { get; init; }
+
+    [Required]
+    public required string Password { get; init; }
+}
+
+/// <summary>Public account information returned after customer registration.</summary>
+public sealed record CustomerRegistrationResponse(string UserId, string Email);
+
+/// <summary>Credentials used by an administrator to create a receptionist account.</summary>
+public sealed record CreateReceptionistRequest
+{
+    [Required, EmailAddress, MaxLength(256)]
+    public required string Email { get; init; }
+
+    [Required]
+    public required string Password { get; init; }
+}
+
+/// <summary>Public account information for a receptionist.</summary>
+public sealed record StaffAccountResponse(string UserId, string? Email, bool IsLockedOut);

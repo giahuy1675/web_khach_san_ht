@@ -1,9 +1,12 @@
 ﻿using HotelManagement.Domain.Entities;
+using Microsoft.EntityFrameworkCore.Infrastructure;
 
 namespace HotelManagement.Application.Common.Interfaces;
 
 public interface IApplicationDbContext
 {
+    DatabaseFacade Database { get; }
+
     DbSet<TodoList> TodoLists { get; }
 
     DbSet<TodoItem> TodoItems { get; }
