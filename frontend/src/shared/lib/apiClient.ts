@@ -35,11 +35,23 @@ export const apiClient = {
       headers.set("Authorization", `Bearer ${options.token}`);
     }
 
-    const response = await fetch(getApiUrl(path), {
-      method: options.method ?? "GET",
-      headers,
-      body: options.body === undefined ? undefined : JSON.stringify(options.body),
-    });
+    const url = getApiUrl(path);
+    const body = options.body === undefined ? undefined : JSON.stringify(options.body);
+    let response: Response;
+
+    try {
+      response = await fetch(url, {
+        method: options.method ?? "GET",
+        headers,
+        body,
+      });
+    } catch (error) {
+      if (error instanceof TypeError) {
+        throw new ApiError("Không thể kết nối máy chủ API. Kiểm tra backend và cấu hình CORS.", 0);
+      }
+
+      throw error;
+    }
 
     if (!response.ok) {
       throw new ApiError(

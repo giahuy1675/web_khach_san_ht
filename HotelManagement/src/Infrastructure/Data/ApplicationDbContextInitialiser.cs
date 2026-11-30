@@ -46,9 +46,7 @@ public class ApplicationDbContextInitialiser
     {
         try
         {
-            await _context.Database.EnsureCreatedAsync();
-            await _context.Database.ExecuteSqlRawAsync(
-                "ALTER TABLE \"Guests\" ADD COLUMN IF NOT EXISTS \"DateOfBirth\" date NULL;");
+            await _context.Database.MigrateAsync();
         }
         catch (Exception ex)
         {

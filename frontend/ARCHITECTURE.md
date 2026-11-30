@@ -31,6 +31,10 @@ src/
 │   │   ├── phong/               # Danh sách và chi tiết phòng
 │   │   ├── layout.tsx           # Header/footer website
 │   │   └── page.tsx             # Ghép các feature trang chủ
+│   ├── admin/
+│   │   ├── layout.tsx           # Khung quản trị dùng chung giữa các phân hệ
+│   │   ├── hang-phong/page.tsx  # Quản lý hạng phòng
+│   │   └── page.tsx             # Trang quản trị
 │   ├── globals.css              # Tailwind và reset toàn cục
 │   └── layout.tsx               # Metadata và layout gốc
 ├── config/
@@ -39,6 +43,15 @@ src/
 │   ├── home.ts                  # Nội dung trang chủ
 │   └── site.ts                  # Thương hiệu, SEO, menu, liên hệ
 ├── features/
+│   ├── admin/
+│   │   ├── components/
+│   │   │   ├── AdminDashboard.tsx
+│   │   │   ├── AdminShell.tsx
+│   │   │   └── RoomTypesManagement.tsx
+│   │   ├── hooks/useRoomTypesManagement.ts
+│   │   ├── services/roomTypesService.ts
+│   │   ├── types.ts
+│   │   └── index.ts
 │   ├── auth/
 │   │   ├── components/
 │   │   ├── services/authService.ts
@@ -76,7 +89,10 @@ src/
 │   │   ├── MegaMenu.tsx
 │   │   ├── MegaMenu.module.css
 │   │   └── SiteLayout.tsx
-│   ├── lib/apiClient.ts
+│   ├── lib/
+│   │   ├── apiClient.ts
+│   │   └── authSession.ts
+│   ├── services/currentUserService.ts
 │   └── types/api.ts
 └── styles/tokens.css            # Design tokens
 
@@ -91,8 +107,12 @@ tsconfig.json
 - Không import trực tiếp giữa hai feature. Phần dùng chung thực sự (từ hai feature trở lên) mới đưa vào `shared/`.
 - UI không gọi API; hook điều phối trạng thái, service lấy dữ liệu và ánh xạ DTO sang model.
 - Mọi request REST phải đi qua `shared/lib/apiClient.ts`; cấu hình API origin bằng `NEXT_PUBLIC_API_BASE_URL` (local backend mặc định `http://localhost:5070`).
+- Local development: copy `.env.example` to `.env.local`; backend Development allows the frontend origin `http://localhost:3000`.
 - Dự án vẫn export tĩnh; route groups `(site)` và `(auth)` cung cấp layout riêng mà không làm đổi URL.
 - Feature `auth` dùng API đăng nhập Identity và đăng ký Customer kèm hồ sơ khách (họ tên, quốc tịch, điện thoại, ngày sinh); access token chỉ được lưu trong session của tab hiện tại.
+- Feature `admin` xác minh vai trò qua `GET /api/Users/me`; frontend role check chỉ điều khiển giao diện, API quản trị vẫn phải tự bảo vệ bằng authorization.
+- Menu quản trị dùng Ant Design `Menu` dạng inline trong sidebar, có nhóm chức năng; `AntdRegistry` được bọc ở root layout để SSR styles hoạt động với App Router.
+- Danh sách phòng đọc public room types từ `GET /api/RoomTypes`; route chi tiết vẫn dùng dữ liệu tĩnh để giữ static export.
 - Nội dung, SEO, menu và liên hệ đặt trong `config/` hoặc `data/`, không hardcode trong JSX.
 - Màu, font và spacing dùng token trong `styles/tokens.css`; component mới ưu tiên utility Tailwind.
 - TypeScript bật `strict`; không dùng `any`. Component nên nhỏ hơn khoảng 150 dòng và chỉ có một trách nhiệm.

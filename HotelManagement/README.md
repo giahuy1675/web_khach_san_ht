@@ -42,7 +42,7 @@ dotnet user-secrets set "SeedUsers:AdministratorPassword" "<YOUR_ADMIN_PASSWORD>
 dotnet user-secrets set "SeedUsers:ReceptionistPassword" "<YOUR_RECEPTIONIST_PASSWORD>" --project ./src/Web
 ```
 
-The development initializer creates the schema and seed data after connecting to this database. Functional tests use Aspire's separate PostgreSQL test host.
+The development initializer applies EF Core migrations and then seeds data after connecting to this database. Functional tests use Aspire's separate PostgreSQL test host.
 
 ## Code Styles & Formatting
 

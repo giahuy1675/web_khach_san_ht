@@ -1,9 +1,10 @@
-﻿using HotelManagement.Application.Common.PhoneNumbers;
+﻿using System.ComponentModel.DataAnnotations;
+using System.Security.Claims;
+using HotelManagement.Application.Common.PhoneNumbers;
 using HotelManagement.Domain.Constants;
 using HotelManagement.Domain.Entities;
 using HotelManagement.Infrastructure.Data;
 using HotelManagement.Infrastructure.Identity;
-using System.ComponentModel.DataAnnotations;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.AspNetCore.Mvc;
@@ -16,6 +17,9 @@ public class Users : IEndpointGroup
     public static void Map(RouteGroupBuilder groupBuilder)
     {
         groupBuilder.MapIdentityApi<ApplicationUser>();
+
+        groupBuilder.MapGet(GetCurrentUser, "me")
+            .RequireAuthorization();
 
         groupBuilder.MapPost(RegisterCustomer, "register-customer")
             .AllowAnonymous();
@@ -32,6 +36,24 @@ public class Users : IEndpointGroup
             .Produces(StatusCodes.Status400BadRequest);
 
         groupBuilder.MapPost(Logout, "logout").RequireAuthorization();
+    }
+
+    [EndpointSummary("Get the current user's account and roles")]
+    [EndpointDescription("Returns the authenticated user's email and roles.")]
+    public static async Task<Results<Ok<CurrentUserResponse>, NotFound>> GetCurrentUser(
+        ClaimsPrincipal principal,
+        UserManager<ApplicationUser> userManager,
+        CancellationToken cancellationToken)
+    {
+        cancellationToken.ThrowIfCancellationRequested();
+        var user = await userManager.GetUserAsync(principal);
+        if (user is null)
+        {
+            return TypedResults.NotFound();
+        }
+
+        var roles = await userManager.GetRolesAsync(user);
+        return TypedResults.Ok(new CurrentUserResponse(user.Email ?? string.Empty, roles.ToArray()));
     }
 
     [EndpointSummary("Register a customer account")]
@@ -265,6 +287,9 @@ public sealed record CustomerRegistrationRequest
 
 /// <summary>Public account information returned after customer registration.</summary>
 public sealed record CustomerRegistrationResponse(string UserId, string Email);
+
+/// <summary>Identity and roles for the authenticated account.</summary>
+public sealed record CurrentUserResponse(string Email, IReadOnlyList<string> Roles);
 
 /// <summary>Credentials used by an administrator to create a receptionist account.</summary>
 public sealed record CreateReceptionistRequest

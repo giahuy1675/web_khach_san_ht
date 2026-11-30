@@ -2,7 +2,7 @@ import { ApiError, apiClient } from "@/shared/lib/apiClient";
 import { authContent } from "@/config/auth";
 import type { AuthSession, CustomerRegistrationInput } from "../types";
 
-const authSessionKey = "river-hotel-auth-session";
+export { getAuthSessionToken, saveAuthSession } from "@/shared/lib/authSession";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null;
@@ -35,36 +35,6 @@ export async function registerCustomer(input: CustomerRegistrationInput): Promis
     method: "POST",
     body: input,
   });
-}
-
-export function saveAuthSession(session: AuthSession): void {
-  window.sessionStorage.setItem(authSessionKey, JSON.stringify({
-    ...session,
-    expiresAt: Date.now() + session.expiresIn * 1000,
-  }));
-}
-
-export function getAuthSessionToken(): string | null {
-  const session = window.sessionStorage.getItem(authSessionKey);
-  if (!session) return null;
-
-  try {
-    const parsed: unknown = JSON.parse(session);
-    if (!isRecord(parsed) || typeof parsed.accessToken !== "string") {
-      window.sessionStorage.removeItem(authSessionKey);
-      return null;
-    }
-
-    if (typeof parsed.expiresAt !== "number" || parsed.expiresAt <= Date.now()) {
-      window.sessionStorage.removeItem(authSessionKey);
-      return null;
-    }
-
-    return parsed.accessToken;
-  } catch {
-    window.sessionStorage.removeItem(authSessionKey);
-    return null;
-  }
 }
 
 export function getAuthErrorMessage(error: unknown, action: "login" | "register"): string {

@@ -6,6 +6,7 @@ import { useRouter } from "next/navigation";
 import { authContent } from "@/config/auth";
 import { siteConfig } from "@/config/site";
 import { ApiError } from "@/shared/lib/apiClient";
+import { getCurrentUser } from "@/shared/services/currentUserService";
 import { getAuthErrorMessage, loginCustomer, saveAuthSession } from "../services/authService";
 import styles from "./AuthForm.module.css";
 
@@ -26,9 +27,12 @@ export default function LoginForm() {
 
     try {
       const session = await loginCustomer(email.trim(), password);
+      const currentUser = await getCurrentUser(session.accessToken);
       saveAuthSession(session);
       setSuccessMessage(authContent.login.successLabel);
-      router.replace("/");
+      router.replace(
+        currentUser.roles.includes("Administrator") ? "/admin" : "/",
+      );
     } catch (error) {
       if (error instanceof ApiError) {
         setErrorMessage(getAuthErrorMessage(error, "login"));

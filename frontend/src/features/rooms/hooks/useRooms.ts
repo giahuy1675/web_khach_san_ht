@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { homeContent } from "@/config/home";
-import { getRooms } from "../services/roomsService";
+import { getRoomsFromApi } from "../services/roomsService";
 import type { Room } from "../types";
 
 type UseRoomsResult = {
@@ -19,7 +19,7 @@ export function useRooms(): UseRoomsResult {
   useEffect(() => {
     let isActive = true;
 
-    getRooms()
+    getRoomsFromApi()
       .then((result) => {
         if (isActive) {
           setRooms(result);
