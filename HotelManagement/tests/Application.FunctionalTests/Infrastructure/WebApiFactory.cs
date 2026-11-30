@@ -12,7 +12,7 @@ public class WebApiFactory(string connectionString) : WebApplicationFactory<Prog
     protected override void ConfigureWebHost(IWebHostBuilder builder)
     {
         builder
-            .UseSetting("ConnectionStrings:HotelManagementDb", connectionString);
+            .UseSetting($"ConnectionStrings:{HotelManagement.Shared.Services.Database}", connectionString);
 
         builder.ConfigureTestServices(services =>
         {

@@ -15,6 +15,26 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<TodoItem> TodoItems => Set<TodoItem>();
 
+    public DbSet<RoomType> RoomTypes => Set<RoomType>();
+
+    public DbSet<Room> Rooms => Set<Room>();
+
+    public DbSet<RoomImage> RoomImages => Set<RoomImage>();
+
+    public DbSet<Amenity> Amenities => Set<Amenity>();
+
+    public DbSet<RoomTypeAmenity> RoomTypeAmenities => Set<RoomTypeAmenity>();
+
+    public DbSet<Guest> Guests => Set<Guest>();
+
+    public DbSet<DiscountCode> DiscountCodes => Set<DiscountCode>();
+
+    public DbSet<Booking> Bookings => Set<Booking>();
+
+    public DbSet<BookingRoom> BookingRooms => Set<BookingRoom>();
+
+    public DbSet<Payment> Payments => Set<Payment>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);

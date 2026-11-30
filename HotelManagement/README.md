@@ -6,8 +6,8 @@ The project was generated using the [Clean.Architecture.Solution.Template](https
 
 - The [.NET SDK](https://dotnet.microsoft.com/download) for `net10.0` (`global.json` sets the minimum version)
 - [Node.js](https://nodejs.org/) (LTS), if the solution includes an Angular or React client
-- [Docker Desktop](https://www.docker.com/products/docker-desktop/) or [Podman](https://podman.io/), if the solution uses SQL Server or PostgreSQL. Aspire runs the database in a container, for local development and the functional tests.
-- The [Aspire CLI](https://aspire.dev/get-started/install-cli/) (recommended)
+- PostgreSQL Server running locally on `localhost:5432`.
+- Docker Desktop or Podman is needed only to run the functional tests, which start PostgreSQL through Aspire.
 
 Alternatively, open the solution in the included [Dev Container](#dev-container), which has everything installed.
 
@@ -17,21 +17,32 @@ Run `dotnet build` to build the solution.
 
 ## Run
 
-To run the application:
-
-Using the [Aspire CLI](https://aspire.dev/get-started/install-cli/) (recommended):
+Start the local PostgreSQL service, then run the Web API directly:
 
 ```bash
-aspire run
+dotnet run --project ./src/Web
 ```
 
-Or using the .NET CLI:
+The API and Scalar reference are available at `http://localhost:5070` and `http://localhost:5070/scalar`.
+
+## PostgreSQL
+
+Create a local database named `hotel_management` in PostgreSQL before starting the API.
+
+Store the local PostgreSQL connection string as a Web project user secret; do not put credentials in `appsettings.json`:
 
 ```bash
-dotnet run --project ./src/AppHost
+dotnet user-secrets set "ConnectionStrings:hotel_management" "Host=localhost;Port=5432;Database=hotel_management;Username=postgres;Password=<YOUR_LOCAL_PASSWORD>" --project ./src/Web
 ```
 
-The Aspire dashboard will open automatically, showing the application URLs and logs.
+Optionally configure local seed-account passwords in User Secrets:
+
+```bash
+dotnet user-secrets set "SeedUsers:AdministratorPassword" "<YOUR_ADMIN_PASSWORD>" --project ./src/Web
+dotnet user-secrets set "SeedUsers:ReceptionistPassword" "<YOUR_RECEPTIONIST_PASSWORD>" --project ./src/Web
+```
+
+The development initializer creates the schema and seed data after connecting to this database. Functional tests use Aspire's separate PostgreSQL test host.
 
 ## Code Styles & Formatting
 

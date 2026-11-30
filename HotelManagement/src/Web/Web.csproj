@@ -3,6 +3,7 @@
   <PropertyGroup>
     <RootNamespace>HotelManagement.Web</RootNamespace>
     <AssemblyName>HotelManagement.Web</AssemblyName>
+    <UserSecretsId>f10fbd37-4153-4afe-96d3-5f40271329fd</UserSecretsId>
   </PropertyGroup>
 
   <ItemGroup>

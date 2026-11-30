@@ -25,7 +25,7 @@ Keep dependencies pointing inward:
 - `src/Application` contains use cases, validation, authorization metadata, behaviours, models, and interfaces owned by the application. It depends on Domain, never on Infrastructure or Web.
 - `src/Infrastructure` implements Application interfaces and contains EF Core persistence, identity, and external-service concerns. It may depend on Application and Shared.
 - `src/Web` is the HTTP/UI boundary and composition root. Keep endpoints thin: translate HTTP input/output and dispatch Application requests through `ISender`.
-- `src/AppHost` orchestrates the application with Aspire for local development and acceptance tests.
+- `src/Web` runs directly against the developer's local PostgreSQL instance; `tests/TestAppHost` provisions PostgreSQL for functional tests.
 - `src/ServiceDefaults` contains shared observability, health-check, service-discovery, and resilience defaults.
 - `src/Shared` contains contracts needed across orchestration boundaries. Do not move domain or application business rules here.
 
