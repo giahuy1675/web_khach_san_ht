@@ -148,6 +148,7 @@ Authorization: Bearer {{BearerToken}}
 @ReceptionistId=<ID returned by the receptionist create request>
 @RoomTypeId=1
 @ManagedRoomTypeId=<ID returned by the room type create request>
+@AmenityId=<ID returned by the amenity create request>
 @BookingId=1
 @BookingRoomId=1
 @RoomId=1
@@ -284,6 +285,66 @@ GET {{Web_HostAddress}}/api/RoomTypes/{{RoomTypeId}}
 
 ### List room types for management (Administrator)
 GET {{Web_HostAddress}}/api/RoomTypes/manage?includeInactive=true
+Authorization: Bearer {{AdminToken}}
+
+###
+
+### List amenities (Administrator)
+GET {{Web_HostAddress}}/api/Amenities
+Authorization: Bearer {{AdminToken}}
+
+###
+
+### Create an amenity (Administrator)
+POST {{Web_HostAddress}}/api/Amenities
+Authorization: Bearer {{AdminToken}}
+Content-Type: application/json
+
+{
+  "category": "Phòng tắm",
+  "name": "Máy sấy tóc",
+  "iconName": "hair-dryer"
+}
+
+###
+
+### Update an amenity (Administrator)
+PUT {{Web_HostAddress}}/api/Amenities/{{AmenityId}}
+Authorization: Bearer {{AdminToken}}
+Content-Type: application/json
+
+{
+  "category": "Phòng tắm",
+  "name": "Máy sấy tóc",
+  "iconName": "hair-dryer"
+}
+
+###
+
+### Assign amenities to a room type, replacing its current list (Administrator)
+PUT {{Web_HostAddress}}/api/RoomTypes/{{ManagedRoomTypeId}}/amenities
+Authorization: Bearer {{AdminToken}}
+Content-Type: application/json
+
+{
+  "amenityIds": [{{AmenityId}}]
+}
+
+###
+
+### Remove all amenities from a room type (Administrator)
+PUT {{Web_HostAddress}}/api/RoomTypes/{{ManagedRoomTypeId}}/amenities
+Authorization: Bearer {{AdminToken}}
+Content-Type: application/json
+
+{
+  "amenityIds": []
+}
+
+###
+
+### Delete an unused amenity (Administrator; remove it from room types first)
+DELETE {{Web_HostAddress}}/api/Amenities/{{AmenityId}}
 Authorization: Bearer {{AdminToken}}
 
 ###

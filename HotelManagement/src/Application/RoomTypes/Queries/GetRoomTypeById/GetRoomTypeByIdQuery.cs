@@ -1,3 +1,4 @@
+using HotelManagement.Application.Amenities.Models;
 using HotelManagement.Application.Common.Interfaces;
 using HotelManagement.Application.RoomTypes.Models;
 using HotelManagement.Domain.Entities;
@@ -30,7 +31,16 @@ public sealed class GetRoomTypeByIdQueryHandler(IApplicationDbContext context)
                 item.MaxOccupancy,
                 item.AllowsPets,
                 item.Rooms.Count,
-                item.IsActive))
+                item.IsActive,
+                item.Amenities
+                    .OrderBy(link => link.Amenity.Category)
+                    .ThenBy(link => link.Amenity.Name)
+                    .Select(link => new AmenityDto(
+                        link.Amenity.Id,
+                        link.Amenity.Category,
+                        link.Amenity.Name,
+                        link.Amenity.IconName))
+                    .ToList()))
             .FirstOrDefaultAsync(cancellationToken);
 
         return roomType

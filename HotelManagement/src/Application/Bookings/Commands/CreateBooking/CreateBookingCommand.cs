@@ -3,6 +3,7 @@ using FluentValidation.Results;
 using HotelManagement.Application.Bookings.Models;
 using HotelManagement.Application.Common.Exceptions;
 using HotelManagement.Application.Common.Interfaces;
+using HotelManagement.Application.Common.PhoneNumbers;
 using HotelManagement.Application.Common.Security;
 using HotelManagement.Domain.Constants;
 using HotelManagement.Domain.Entities;
@@ -35,6 +36,18 @@ public sealed class CreateBookingCommandHandler(
         if (string.IsNullOrWhiteSpace(userId))
         {
             throw new UnauthorizedAccessException();
+        }
+
+        if (!PhoneNumberNormalizer.TryNormalize(
+                request.GuestPhoneNumber,
+                out var normalizedGuestPhoneNumber))
+        {
+            throw new HotelManagement.Application.Common.Exceptions.ValidationException(
+            [
+                new ValidationFailure(
+                    nameof(request.GuestPhoneNumber),
+                    PhoneNumberNormalizer.InvalidPhoneNumberMessage)
+            ]);
         }
 
         await using var transaction = await context.Database.BeginTransactionAsync(
@@ -92,7 +105,7 @@ public sealed class CreateBookingCommandHandler(
             {
                 UserId = userId,
                 FullName = request.GuestFullName.Trim(),
-                PhoneNumber = request.GuestPhoneNumber.Trim(),
+                PhoneNumber = normalizedGuestPhoneNumber,
                 Email = request.GuestEmail?.Trim()
             };
             context.Guests.Add(guest);
@@ -100,7 +113,7 @@ public sealed class CreateBookingCommandHandler(
         else
         {
             guest.FullName = request.GuestFullName.Trim();
-            guest.PhoneNumber = request.GuestPhoneNumber.Trim();
+            guest.PhoneNumber = normalizedGuestPhoneNumber;
             guest.Email = request.GuestEmail?.Trim();
         }
 
@@ -166,6 +179,10 @@ public sealed class CreateBookingCommandValidator : AbstractValidator<CreateBook
         RuleFor(command => command.GuestPhoneNumber)
             .NotEmpty()
             .MaximumLength(30);
+
+        RuleFor(command => command.GuestPhoneNumber)
+            .Must(phoneNumber => PhoneNumberNormalizer.TryNormalize(phoneNumber, out _))
+            .WithMessage(PhoneNumberNormalizer.InvalidPhoneNumberMessage);
 
         RuleFor(command => command.GuestEmail)
             .EmailAddress()

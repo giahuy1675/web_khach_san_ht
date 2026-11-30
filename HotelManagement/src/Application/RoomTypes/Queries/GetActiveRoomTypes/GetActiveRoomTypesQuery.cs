@@ -1,3 +1,4 @@
+using HotelManagement.Application.Amenities.Models;
 using HotelManagement.Application.Common.Interfaces;
 using HotelManagement.Application.RoomTypes.Models;
 
@@ -30,7 +31,16 @@ public sealed class GetActiveRoomTypesQueryHandler(IApplicationDbContext context
                 roomType.MaxOccupancy,
                 roomType.AllowsPets,
                 roomType.Rooms.Count,
-                roomType.IsActive))
+                roomType.IsActive,
+                roomType.Amenities
+                    .OrderBy(link => link.Amenity.Category)
+                    .ThenBy(link => link.Amenity.Name)
+                    .Select(link => new AmenityDto(
+                        link.Amenity.Id,
+                        link.Amenity.Category,
+                        link.Amenity.Name,
+                        link.Amenity.IconName))
+                    .ToList()))
             .ToListAsync(cancellationToken);
     }
 }

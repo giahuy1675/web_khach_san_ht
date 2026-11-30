@@ -35,6 +35,7 @@ public sealed class BookingUseCaseTests : TestBase
         var guest = await TestApp.FindAsync<Guest>(storedBooking.GuestId);
         guest.ShouldNotBeNull();
         guest!.UserId.ShouldBe(userId);
+        guest.PhoneNumber.ShouldBe("+84901234567");
 
         await TestApp.SendAsync(new CancelMyBookingCommand(booking.Id));
 
@@ -110,7 +111,7 @@ public sealed class BookingUseCaseTests : TestBase
             Children: 0,
             PetsIncluded: false,
             GuestFullName: "Test Guest",
-            GuestPhoneNumber: "555-0100",
+            GuestPhoneNumber: "090 123 4567",
             GuestEmail: "guest@local",
             SpecialRequests: null);
 }

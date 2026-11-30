@@ -1,3 +1,4 @@
+using HotelManagement.Application.Amenities.Models;
 using HotelManagement.Domain.Entities;
 
 namespace HotelManagement.Application.RoomTypes.Models;
@@ -17,7 +18,8 @@ public sealed record RoomTypeDto(
     int MaxOccupancy,
     bool AllowsPets,
     int RoomCount,
-    bool IsActive)
+    bool IsActive,
+    IReadOnlyList<AmenityDto> Amenities)
 {
     public static RoomTypeDto FromEntity(RoomType roomType) => new(
         roomType.Id,
@@ -33,5 +35,10 @@ public sealed record RoomTypeDto(
         roomType.MaxOccupancy,
         roomType.AllowsPets,
         roomType.Rooms.Count,
-        roomType.IsActive);
+        roomType.IsActive,
+        roomType.Amenities
+            .OrderBy(link => link.Amenity.Category)
+            .ThenBy(link => link.Amenity.Name)
+            .Select(link => AmenityDto.FromEntity(link.Amenity))
+            .ToList());
 }

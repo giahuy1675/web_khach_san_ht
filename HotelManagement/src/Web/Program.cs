@@ -25,19 +25,18 @@ else
 }
 
 app.UseHttpsRedirection();
-app.UseCors(static builder => 
-    builder.AllowAnyMethod()
-        .AllowAnyHeader()
-        .AllowAnyOrigin());
+app.UseCors();
 
 app.UseFileServer();
 
-app.MapOpenApi();
-app.MapScalarApiReference();
-
 app.UseExceptionHandler(options => { });
 
-app.Map("/", () => Results.Redirect("/scalar"));
+if (app.Environment.IsDevelopment())
+{
+    app.MapOpenApi();
+    app.MapScalarApiReference();
+    app.Map("/", () => Results.Redirect("/scalar"));
+}
 
 app.MapDefaultEndpoints();
 app.MapEndpoints(typeof(Program).Assembly);

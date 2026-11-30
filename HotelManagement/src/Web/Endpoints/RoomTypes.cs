@@ -1,5 +1,7 @@
+using HotelManagement.Application.Amenities.Models;
 using HotelManagement.Application.RoomTypes.Commands.CreateRoomType;
 using HotelManagement.Application.RoomTypes.Commands.DeactivateRoomType;
+using HotelManagement.Application.RoomTypes.Commands.SetRoomTypeAmenities;
 using HotelManagement.Application.RoomTypes.Commands.UpdateRoomType;
 using HotelManagement.Application.RoomTypes.Models;
 using HotelManagement.Application.RoomTypes.Queries.GetActiveRoomTypes;
@@ -34,6 +36,11 @@ public sealed class RoomTypes : IEndpointGroup
             .Produces(StatusCodes.Status400BadRequest)
             .Produces(StatusCodes.Status404NotFound)
             .Produces(StatusCodes.Status409Conflict);
+
+        groupBuilder.MapPut(SetRoomTypeAmenities, "{id:int}/amenities")
+            .RequireAuthorization()
+            .Produces(StatusCodes.Status400BadRequest)
+            .Produces(StatusCodes.Status404NotFound);
 
         groupBuilder.MapDelete(DeactivateRoomType, "{id:int}")
             .RequireAuthorization()
@@ -128,6 +135,21 @@ public sealed class RoomTypes : IEndpointGroup
         return TypedResults.Ok(result);
     }
 
+    [EndpointSummary("Set amenities for a room type")]
+    [EndpointDescription("Replaces the complete amenity list for a room type. Administrators only; an empty list removes all amenities.")]
+    public static async Task<Ok<IReadOnlyList<AmenityDto>>> SetRoomTypeAmenities(
+        int id,
+        SetRoomTypeAmenitiesRequest request,
+        ISender sender,
+        CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(
+            new SetRoomTypeAmenitiesCommand(id, request.AmenityIds),
+            cancellationToken);
+
+        return TypedResults.Ok(result);
+    }
+
     [EndpointSummary("Deactivate a room type")]
     [EndpointDescription("Hides the room type from public searches without removing booking history. Administrators only.")]
     public static async Task<NoContent> DeactivateRoomType(
@@ -212,4 +234,11 @@ public sealed record UpdateRoomTypeRequest
     public bool AllowsPets { get; init; }
 
     public required bool IsActive { get; init; }
+}
+
+/// <summary>Replacement amenity IDs assigned to a room type.</summary>
+public sealed record SetRoomTypeAmenitiesRequest
+{
+    [Required, MaxLength(100)]
+    public required int[] AmenityIds { get; init; }
 }

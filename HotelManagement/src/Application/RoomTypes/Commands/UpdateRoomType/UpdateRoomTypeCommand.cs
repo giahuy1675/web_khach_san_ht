@@ -32,6 +32,8 @@ public sealed class UpdateRoomTypeCommandHandler(IApplicationDbContext context)
     {
         var roomType = await context.RoomTypes
             .Include(item => item.Rooms)
+            .Include(item => item.Amenities)
+                .ThenInclude(link => link.Amenity)
             .FirstOrDefaultAsync(item => item.Id == request.Id, cancellationToken);
 
         if (roomType is null)

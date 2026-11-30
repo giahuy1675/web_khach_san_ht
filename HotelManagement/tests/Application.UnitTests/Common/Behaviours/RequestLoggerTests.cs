@@ -11,35 +11,52 @@ public class RequestLoggerTests
 {
     private Mock<ILogger<CreateTodoItemCommand>> _logger = null!;
     private Mock<IUser> _user = null!;
-    private Mock<IIdentityService> _identityService = null!;
 
     [SetUp]
     public void Setup()
     {
         _logger = new Mock<ILogger<CreateTodoItemCommand>>();
         _user = new Mock<IUser>();
-        _identityService = new Mock<IIdentityService>();
     }
 
     [Test]
-    public async Task ShouldCallGetUserNameAsyncOnceIfAuthenticated()
+    public async Task ShouldLogRequestNameAndUserId()
     {
-        _user.Setup(x => x.Id).Returns(Guid.NewGuid().ToString());
+        var userId = Guid.NewGuid().ToString();
+        _user.Setup(x => x.Id).Returns(userId);
 
-        var requestLogger = new LoggingBehaviour<CreateTodoItemCommand>(_logger.Object, _user.Object, _identityService.Object);
+        var requestLogger = new LoggingBehaviour<CreateTodoItemCommand>(_logger.Object, _user.Object);
 
         await requestLogger.Process(new CreateTodoItemCommand { ListId = 1, Title = "title" }, new CancellationToken());
 
-        _identityService.Verify(i => i.GetUserNameAsync(It.IsAny<string>()), Times.Once);
+        _logger.Verify(logger => logger.Log(
+            LogLevel.Information,
+            It.IsAny<EventId>(),
+            It.Is<It.IsAnyType>((state, _) =>
+                (state!.ToString() ?? string.Empty).Contains(nameof(CreateTodoItemCommand))
+                && (state!.ToString() ?? string.Empty).Contains(userId)),
+            It.IsAny<Exception>(),
+            It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
+            Times.Once);
     }
 
     [Test]
-    public async Task ShouldNotCallGetUserNameAsyncOnceIfUnauthenticated()
+    public async Task ShouldNotLogRequestContents()
     {
-        var requestLogger = new LoggingBehaviour<CreateTodoItemCommand>(_logger.Object, _user.Object, _identityService.Object);
+        const string privateRequestContent = "sensitive guest detail";
+        var requestLogger = new LoggingBehaviour<CreateTodoItemCommand>(_logger.Object, _user.Object);
 
-        await requestLogger.Process(new CreateTodoItemCommand { ListId = 1, Title = "title" }, new CancellationToken());
+        await requestLogger.Process(
+            new CreateTodoItemCommand { ListId = 1, Title = privateRequestContent },
+            new CancellationToken());
 
-        _identityService.Verify(i => i.GetUserNameAsync(It.IsAny<string>()), Times.Never);
+        _logger.Verify(logger => logger.Log(
+            LogLevel.Information,
+            It.IsAny<EventId>(),
+            It.Is<It.IsAnyType>((state, _) =>
+                !(state!.ToString() ?? string.Empty).Contains(privateRequestContent)),
+            It.IsAny<Exception>(),
+            It.IsAny<Func<It.IsAnyType, Exception?, string>>()),
+            Times.Once);
     }
 }

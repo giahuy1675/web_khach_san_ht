@@ -30,6 +30,10 @@ public class GuestConfiguration : IEntityTypeConfiguration<Guest>
         builder.Property(g => g.UserId)
             .HasMaxLength(450);
 
-        builder.HasIndex(g => g.UserId);
+        builder.Property(g => g.Notes)
+            .HasMaxLength(500);
+
+        builder.HasIndex(g => g.UserId)
+            .IsUnique();
     }
 }
