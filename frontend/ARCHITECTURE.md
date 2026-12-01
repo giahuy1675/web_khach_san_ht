@@ -33,7 +33,11 @@ src/
 │   │   └── page.tsx             # Ghép các feature trang chủ
 │   ├── admin/
 │   │   ├── layout.tsx           # Khung quản trị dùng chung giữa các phân hệ
+│   │   ├── phong/page.tsx       # Quản lý phòng vật lý
 │   │   ├── hang-phong/page.tsx  # Quản lý hạng phòng
+│   │   ├── tien-nghi/page.tsx   # Quản lý tiện nghi
+│   │   ├── dat-phong/page.tsx   # Quản lý đặt phòng
+│   │   ├── nhan-vien/page.tsx   # Quản lý tài khoản lễ tân
 │   │   └── page.tsx             # Trang quản trị
 │   ├── globals.css              # Tailwind và reset toàn cục
 │   └── layout.tsx               # Metadata và layout gốc
@@ -47,9 +51,35 @@ src/
 │   │   ├── components/
 │   │   │   ├── AdminDashboard.tsx
 │   │   │   ├── AdminShell.tsx
-│   │   │   └── RoomTypesManagement.tsx
-│   │   ├── hooks/useRoomTypesManagement.ts
+│   │   │   ├── RoomsManagement.tsx
+│   │   │   ├── RoomsTable.tsx
+│   │   │   ├── RoomEditorModal.tsx
+│   │   │   ├── RoomDetailsDrawer.tsx
+│   │   │   ├── RoomTypeDetailsDrawer.tsx
+│   │   │   ├── RoomTypesManagement.tsx
+│   │   │   ├── RoomTypesTable.tsx
+│   │   │   ├── RoomTypeEditorModal.tsx
+│   │   │   ├── RoomTypeAmenitiesModal.tsx
+│   │   │   ├── AmenitiesManagement.tsx
+│   │   │   ├── AmenityEditorModal.tsx
+│   │   │   ├── BookingsManagement.tsx
+│   │   │   ├── BookingsTable.tsx
+│   │   │   ├── BookingDetails.tsx
+│   │   │   ├── BookingRoomAssignmentModal.tsx
+│   │   │   └── StaffManagement.tsx
+│   │   ├── hooks/
+│   │   │   ├── useRoomsManagement.ts
+│   │   │   ├── useRoomTypesManagement.ts
+│   │   │   ├── useAmenitiesManagement.ts
+│   │   │   ├── useBookingsManagement.ts
+│   │   │   └── useStaffManagement.ts
+│   │   ├── services/roomsService.ts
 │   │   ├── services/roomTypesService.ts
+│   │   ├── services/amenitiesService.ts
+│   │   ├── services/bookingsService.ts
+│   │   ├── services/staffService.ts
+│   │   ├── roomStatuses.ts
+│   │   ├── bookingStatuses.ts
 │   │   ├── types.ts
 │   │   └── index.ts
 │   ├── auth/
@@ -106,11 +136,12 @@ tsconfig.json
 - Mỗi feature tự quản lý `components/`, `hooks/`, `services/`, `types.ts`, `index.ts`; thêm `data/` khi có nội dung tĩnh riêng.
 - Không import trực tiếp giữa hai feature. Phần dùng chung thực sự (từ hai feature trở lên) mới đưa vào `shared/`.
 - UI không gọi API; hook điều phối trạng thái, service lấy dữ liệu và ánh xạ DTO sang model.
-- Mọi request REST phải đi qua `shared/lib/apiClient.ts`; cấu hình API origin bằng `NEXT_PUBLIC_API_BASE_URL` (local backend mặc định `http://localhost:5070`).
-- Local development: copy `.env.example` to `.env.local`; backend Development allows the frontend origin `http://localhost:3000`.
+- Mọi request REST phải đi qua `shared/lib/apiClient.ts`; cấu hình API origin bằng `NEXT_PUBLIC_API_BASE_URL` (local backend mặc định `https://localhost:7068`).
+- Local development: copy `.env.example` to `.env.local`; backend chỉ lắng nghe HTTPS trên cổng `7068` và Development cho phép frontend origin `http://localhost:3000`.
 - Dự án vẫn export tĩnh; route groups `(site)` và `(auth)` cung cấp layout riêng mà không làm đổi URL.
 - Feature `auth` dùng API đăng nhập Identity và đăng ký Customer kèm hồ sơ khách (họ tên, quốc tịch, điện thoại, ngày sinh); access token chỉ được lưu trong session của tab hiện tại.
 - Feature `admin` xác minh vai trò qua `GET /api/Users/me`; frontend role check chỉ điều khiển giao diện, API quản trị vẫn phải tự bảo vệ bằng authorization.
+- Admin hiện quản lý phòng, hạng phòng, tiện nghi, đặt phòng và tài khoản lễ tân theo các API backend đã có. Không hiển thị thao tác khóa/xóa nhân viên vì backend chưa hỗ trợ.
 - Menu quản trị dùng Ant Design `Menu` dạng inline trong sidebar, có nhóm chức năng; `AntdRegistry` được bọc ở root layout để SSR styles hoạt động với App Router.
 - Danh sách phòng đọc public room types từ `GET /api/RoomTypes`; route chi tiết vẫn dùng dữ liệu tĩnh để giữ static export.
 - Nội dung, SEO, menu và liên hệ đặt trong `config/` hoặc `data/`, không hardcode trong JSX.

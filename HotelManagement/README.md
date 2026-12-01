@@ -23,7 +23,7 @@ Start the local PostgreSQL service, then run the Web API directly:
 dotnet run --project ./src/Web
 ```
 
-The API and Scalar reference are available at `http://localhost:5070` and `http://localhost:5070/scalar`.
+The HTTPS API and Scalar reference are available at `https://localhost:7068` and `https://localhost:7068/scalar`.
 
 ## PostgreSQL
 

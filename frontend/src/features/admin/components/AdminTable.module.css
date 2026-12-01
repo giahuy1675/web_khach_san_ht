@@ -1,0 +1,14 @@
+.pagination {
+  border-top: 1px solid #f0f0f0;
+  background: #fff;
+}
+
+.pagination :global(.ant-pagination) {
+  max-width: 100%;
+}
+
+@media (max-width: 620px) {
+  .pagination {
+    overflow-x: auto;
+  }
+}

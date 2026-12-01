@@ -4,29 +4,20 @@
 }
 
 .panel {
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
   border: 1px solid #dedfe1;
   background: #fff;
 }
 
-.header {
-  display: grid;
-  gap: 6px;
-}
-
-.header h1 {
-  margin: 8px 0 0;
-  font-size: 26px;
-  font-weight: 600;
-}
-
-.header p {
-  margin: 0;
-  color: #5f6368;
-  font-size: 14px;
+.panel :global(.ant-table-wrapper) {
+  width: 100%;
 }
 
 .toolbar {
   display: flex;
+  flex-wrap: wrap;
   min-height: 58px;
   align-items: center;
   justify-content: space-between;
@@ -47,6 +38,15 @@
   width: 16px;
   height: 16px;
   accent-color: #343a40;
+}
+
+.search {
+  width: min(360px, 100%);
+}
+
+.nameLink {
+  padding-inline: 0;
+  font-weight: 600;
 }
 
 .button {

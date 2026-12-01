@@ -1,0 +1,84 @@
+.page {
+  display: grid;
+  gap: 18px;
+}
+
+.note {
+  margin: 7px 0 0;
+  color: #5f6368;
+  font-size: 13px;
+}
+
+.panel {
+  box-sizing: border-box;
+  min-width: 0;
+  width: 100%;
+  border: 1px solid #dedfe1;
+  background: #fff;
+}
+
+.panel :global(.ant-table-wrapper) {
+  width: 100%;
+}
+
+.expandedRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px 40px;
+  padding: 4px 8px;
+}
+
+.expandedRow p {
+  display: grid;
+  gap: 5px;
+  margin: 0;
+  color: #5f6368;
+  font-size: 13px;
+}
+
+.expandedRow strong {
+  color: #343a40;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  border-bottom: 1px solid #dedfe1;
+  padding: 14px;
+}
+
+.search {
+  width: min(100%, 300px);
+}
+
+.filter {
+  width: 190px;
+}
+
+.statusSelect :global(.ant-select-selection-item) {
+  text-align: center;
+}
+
+.statusSelect :global(.ant-select-selection-wrap) {
+  justify-content: center;
+}
+
+.note {
+  margin-top: -6px;
+}
+
+@media (max-width: 640px) {
+  .toolbar {
+    align-items: stretch;
+    flex-direction: column;
+  }
+
+  .search,
+  .filter {
+    width: 100%;
+  }
+}

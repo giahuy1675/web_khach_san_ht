@@ -41,6 +41,14 @@ const items: MenuItem[] = [
             key: "/admin/hang-phong",
             label: "Hạng phòng",
           },
+          {
+            key: "/admin/phong",
+            label: "Phòng",
+          },
+          {
+            key: "/admin/tien-nghi",
+            label: "Tiện nghi",
+          },
         ],
       },
       {
@@ -49,22 +57,53 @@ const items: MenuItem[] = [
         type: "group",
         children: [
           {
-            key: "bookings",
+            key: "/admin/dat-phong",
             label: "Đặt phòng",
             icon: <CalendarOutlined />,
-            disabled: true,
           },
           {
-            key: "staff",
+            key: "/admin/nhan-vien",
             label: "Nhân viên",
             icon: <TeamOutlined />,
-            disabled: true,
           },
         ],
       },
     ],
   },
 ];
+
+const adminPages = [
+  {
+    path: "/admin",
+    title: "Tổng quan",
+    description: "Chọn một phân hệ để bắt đầu quản lý dữ liệu khách sạn.",
+  },
+  {
+    path: "/admin/hang-phong",
+    title: "Hạng phòng",
+    description: "Quản lý giá, sức chứa, tiện nghi và trạng thái kinh doanh.",
+  },
+  {
+    path: "/admin/phong",
+    title: "Phòng",
+    description: "Quản lý phòng vật lý, hạng phòng và tình trạng vận hành.",
+  },
+  {
+    path: "/admin/tien-nghi",
+    title: "Tiện nghi",
+    description: "Quản lý danh mục tiện nghi và gán tiện nghi cho hạng phòng.",
+  },
+  {
+    path: "/admin/dat-phong",
+    title: "Đặt phòng",
+    description: "Quản lý xác nhận, xếp phòng, nhận phòng và trả phòng.",
+  },
+  {
+    path: "/admin/nhan-vien",
+    title: "Nhân viên",
+    description: "Danh sách tài khoản lễ tân và tạo tài khoản mới.",
+  },
+] as const;
 
 type AdminShellProps = {
   children: ReactNode;
@@ -159,63 +198,69 @@ export default function AdminShell({ children }: AdminShellProps) {
 
   if (!currentUser) return null;
 
-  const isOverview = pathname === "/admin";
-  const isRoomTypes = pathname.startsWith("/admin/hang-phong");
-  const selectedKey = isRoomTypes ? "/admin/hang-phong" : isOverview ? "/admin" : "";
+  const activePage =
+    adminPages.find(
+      (page) =>
+        pathname === page.path
+        || (page.path !== "/admin" && pathname.startsWith(page.path)),
+    ) ?? adminPages[0];
 
   return (
-    <div className={styles.shell}>
-      <aside className={styles.sidebar}>
-        <Link className={styles.brand} href="/admin">
-          <span className={styles.brandName}>RIVER HOTEL</span>
-          <span className={styles.brandLocation}>HÀ TIÊN</span>
-        </Link>
+    <ConfigProvider
+      theme={{
+        token: {
+          colorPrimary: "#343a40",
+          borderRadius: 2,
+          fontFamily: "Arial, Helvetica, sans-serif",
+        },
+        components: {
+          Menu: {
+            itemHoverColor: "#343a40",
+            itemSelectedBg: "#f1f2f3",
+            itemSelectedColor: "#202124",
+          },
+        },
+      }}
+    >
+      <div className={styles.shell}>
+        <aside className={styles.sidebar}>
+          <Link className={styles.brand} href="/admin">
+            <span className={styles.brandName}>RIVER HOTEL</span>
+            <span className={styles.brandLocation}>HÀ TIÊN</span>
+          </Link>
 
-        <nav className={styles.navigation} aria-label="Điều hướng quản trị">
-          <ConfigProvider
-            theme={{
-              token: {
-                colorPrimary: "#343a40",
-                borderRadius: 2,
-                fontFamily: "Arial, Helvetica, sans-serif",
-              },
-              components: {
-                Menu: {
-                  itemHoverColor: "#343a40",
-                  itemSelectedBg: "#f1f2f3",
-                  itemSelectedColor: "#202124",
-                },
-              },
-            }}
-          >
+          <nav className={styles.navigation} aria-label="Điều hướng quản trị">
             <Menu
               mode="inline"
               items={items}
               defaultOpenKeys={["management"]}
-              selectedKeys={[selectedKey]}
+              selectedKeys={[activePage.path]}
               onClick={onMenuClick}
             />
-          </ConfigProvider>
-        </nav>
+          </nav>
 
-        <p className={styles.sidebarNote}>Hệ thống quản lý River Hotel Hà Tiên</p>
-      </aside>
+          <p className={styles.sidebarNote}>Hệ thống quản lý River Hotel Hà Tiên</p>
+        </aside>
 
-      <div className={styles.main}>
-        <header className={styles.topbar}>
-          <span className={styles.eyebrow}>QUẢN TRỊ</span>
-          <div className={styles.account}>
-            <Link className={styles.siteLink} href="/">
-              Xem website
-            </Link>
-            <span className={styles.email}>{currentUser.email}</span>
-            <button className={styles.signOutButton} type="button" onClick={signOut}>
-              Đăng xuất
-            </button>
-          </div>
-        </header>
-        <main className={styles.content}>{children}</main>
+        <div className={styles.main}>
+          <header className={styles.topbar}>
+            <div className={styles.pageHeading}>
+              <h1>{activePage.title}</h1>
+              <p>{activePage.description}</p>
+            </div>
+            <div className={styles.account}>
+              <Link className={styles.siteLink} href="/">
+                Xem website
+              </Link>
+              <span className={styles.email}>{currentUser.email}</span>
+              <button className={styles.signOutButton} type="button" onClick={signOut}>
+                Đăng xuất
+              </button>
+            </div>
+          </header>
+          <main className={styles.content}>{children}</main>
+        </div>
       </div>
-    </div>
+    </ConfigProvider>
   );
 }
