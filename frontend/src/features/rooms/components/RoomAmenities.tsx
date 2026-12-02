@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { roomsPageContent } from "@/config/roomsPage";
-import AmenityIcon from "./AmenityIcon";
+import HotelIcon from "@/shared/components/icons/HotelIcon";
 import styles from "./RoomAmenities.module.css";
 
 export default function RoomAmenities() {
@@ -37,7 +37,7 @@ export default function RoomAmenities() {
                   aria-controls={panelId}
                   onClick={() => toggle(group.id)}
                 >
-                  <AmenityIcon name={group.icon} />
+                  <HotelIcon name={group.icon} />
                   <span>{group.label}</span>
                   <svg className={styles.chevron} viewBox="0 0 16 16" aria-hidden="true">
                     <path d="m3 6 5 5 5-5" />

@@ -1,12 +1,6 @@
-export type ServiceIconName =
-  | "pool"
-  | "spa"
-  | "family"
-  | "fitness"
-  | "shuttle"
-  | "breakfast"
-  | "wifi"
-  | "parking";
+import type { ServiceIconName } from "@/shared/types/hotelIcons";
+
+export type { ServiceIconName } from "@/shared/types/hotelIcons";
 
 export const servicesContent = {
   title: "Dịch vụ và tiện ích",

@@ -40,7 +40,8 @@ export default function BookingsManagement() {
     isLoading,
     isSaving,
     errorMessage,
-    successMessage,
+    priceChangeQuote,
+    clearMessages,
     retry,
     loadAssignableRooms,
     searchRoomAvailability,
@@ -69,8 +70,6 @@ export default function BookingsManagement() {
 
   return (
     <div className={styles.page}>
-      {errorMessage ? <Alert type="error" showIcon title={errorMessage} /> : null}
-      {successMessage ? <Alert type="success" showIcon title={successMessage} /> : null}
       {isLegacyApi ? (
         <Alert
           type="warning"
@@ -140,7 +139,11 @@ export default function BookingsManagement() {
         open={isCreateBookingOpen}
         isSaving={isSaving}
         errorMessage={errorMessage}
-        onCancel={() => setIsCreateBookingOpen(false)}
+        priceChangeQuote={priceChangeQuote}
+        onCancel={() => {
+          clearMessages();
+          setIsCreateBookingOpen(false);
+        }}
         onSearchAvailability={searchRoomAvailability}
         onCreateBooking={createBooking}
       />

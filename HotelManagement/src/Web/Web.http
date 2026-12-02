@@ -207,6 +207,55 @@ GET {{Web_HostAddress}}/api/Bookings/availability?checkInDate={{CheckInDate}}&ch
 
 ###
 
+### List annual room-rate plans (Administrator)
+GET {{Web_HostAddress}}/api/RoomRatePlans
+Authorization: Bearer {{AdminToken}}
+
+###
+
+### Get a room-rate plan and draft for 2027 (Administrator)
+GET {{Web_HostAddress}}/api/RoomRatePlans/2027
+Authorization: Bearer {{AdminToken}}
+
+###
+
+### Save a draft annual room-rate plan (Administrator)
+PUT {{Web_HostAddress}}/api/RoomRatePlans/2027/draft
+Authorization: Bearer {{AdminToken}}
+Content-Type: application/json
+
+{
+  "seasons": [
+    {
+      "name": "Ngày thường",
+      "dateRanges": [
+        { "startDate": "2027-01-01", "endDate": "2027-01-29" },
+        { "startDate": "2027-02-05", "endDate": "2027-12-31" }
+      ],
+      "roomTypeRates": [
+        { "roomTypeId": {{ManagedRoomTypeId}}, "pricePerNight": 900000 }
+      ]
+    },
+    {
+      "name": "Tết",
+      "dateRanges": [
+        { "startDate": "2027-01-30", "endDate": "2027-02-04" }
+      ],
+      "roomTypeRates": [
+        { "roomTypeId": {{ManagedRoomTypeId}}, "pricePerNight": 1200000 }
+      ]
+    }
+  ]
+}
+
+###
+
+### Publish the saved annual rate plan (Administrator)
+POST {{Web_HostAddress}}/api/RoomRatePlans/2027/draft/publish
+Authorization: Bearer {{AdminToken}}
+
+###
+
 ### Create a booking (Customer)
 POST {{Web_HostAddress}}/api/Bookings
 Authorization: Bearer {{CustomerToken}}

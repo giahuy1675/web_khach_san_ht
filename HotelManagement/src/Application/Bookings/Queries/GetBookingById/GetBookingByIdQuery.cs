@@ -36,6 +36,8 @@ public sealed class GetBookingByIdQueryHandler(
                 .ThenInclude(room => room.RoomType)
             .Include(item => item.BookingRooms)
                 .ThenInclude(room => room.Room)
+            .Include(item => item.BookingRooms)
+                .ThenInclude(room => room.NightlyRates)
             .FirstOrDefaultAsync(cancellationToken);
 
         return booking is null

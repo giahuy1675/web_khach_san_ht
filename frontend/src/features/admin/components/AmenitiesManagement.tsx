@@ -1,12 +1,18 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Alert, Button, Input, Popconfirm, Space } from "antd";
+import { Button, Input, Popconfirm, Space } from "antd";
 import type { TableProps } from "antd";
-import { DeleteOutlined, EditOutlined, PlusOutlined, ReloadOutlined } from "@ant-design/icons";
+import {
+  DeleteOutlined,
+  EditOutlined,
+  PlusOutlined,
+  ReloadOutlined,
+} from "@ant-design/icons";
 import useAmenitiesManagement from "../hooks/useAmenitiesManagement";
+import HotelIcon, { getHotelIconOption } from "@/shared/components/icons/HotelIcon";
 import type { AmenityInput, ManagedAmenity } from "../types";
-import AmenityEditorModal from "./AmenityEditorModal";
+import AmenityEditorDrawer from "./AmenityEditorDrawer";
 import styles from "./RoomTypesManagement.module.css";
 import AdminTable from "./AdminTable";
 
@@ -15,8 +21,6 @@ export default function AmenitiesManagement() {
     amenities,
     isLoading,
     isSaving,
-    errorMessage,
-    successMessage,
     retry,
     createAmenity,
     updateAmenity,
@@ -57,7 +61,21 @@ export default function AmenitiesManagement() {
       key: "name",
       render: (name: string) => <strong>{name}</strong>,
     },
-    { title: "Icon", dataIndex: "iconName", key: "iconName", render: (name: string | null) => name || "—" },
+    {
+      title: "Biểu tượng",
+      dataIndex: "iconName",
+      key: "iconName",
+      render: (name: string | null) => {
+        if (!name) return "—";
+        const iconOption = getHotelIconOption(name);
+        return (
+          <Space size="small">
+            <HotelIcon name={name} />
+            <span>{iconOption?.label ?? name}</span>
+          </Space>
+        );
+      },
+    },
     {
       title: "Thao tác",
       key: "actions",
@@ -96,8 +114,6 @@ export default function AmenitiesManagement() {
 
   return (
     <div className={styles.page}>
-      {errorMessage ? <Alert type="error" showIcon title={errorMessage} /> : null}
-      {successMessage ? <Alert type="success" showIcon title={successMessage} /> : null}
       <section className={styles.panel} aria-label="Danh sách tiện nghi">
         <div className={styles.toolbar}>
           <Input.Search
@@ -132,11 +148,10 @@ export default function AmenitiesManagement() {
           locale={{ emptyText: "Chưa có tiện nghi phù hợp." }}
         />
       </section>
-      <AmenityEditorModal
+      <AmenityEditorDrawer
         open={isEditorOpen}
         amenity={editingAmenity}
         isSaving={isSaving}
-        errorMessage={errorMessage}
         onCancel={() => setIsEditorOpen(false)}
         onSubmit={saveAmenity}
       />

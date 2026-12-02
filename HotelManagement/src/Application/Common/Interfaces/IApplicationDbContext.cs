@@ -29,6 +29,16 @@ public interface IApplicationDbContext
 
     DbSet<BookingRoom> BookingRooms { get; }
 
+    DbSet<AnnualRatePlan> AnnualRatePlans { get; }
+
+    DbSet<RoomRateSeason> RoomRateSeasons { get; }
+
+    DbSet<SeasonDateRange> SeasonDateRanges { get; }
+
+    DbSet<SeasonRoomTypeRate> SeasonRoomTypeRates { get; }
+
+    DbSet<BookingRoomNightlyRate> BookingRoomNightlyRates { get; }
+
     DbSet<Payment> Payments { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken);

@@ -1,5 +1,5 @@
 import { servicesContent } from "@/config/services";
-import ServiceIcon from "./ServiceIcon";
+import HotelIcon from "@/shared/components/icons/HotelIcon";
 import styles from "./HotelServices.module.css";
 
 export default function HotelServices() {
@@ -14,7 +14,7 @@ export default function HotelServices() {
       <ul className={styles.list}>
         {items.map((item) => (
           <li key={item.id} className={styles.item}>
-            <ServiceIcon name={item.icon} />
+            <HotelIcon name={item.icon} />
             <span>{item.label}</span>
             {item.extraFee && <span className={styles.badge}>{extraFeeLabel}</span>}
           </li>

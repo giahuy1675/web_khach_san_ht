@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Alert, Button, Space, Tag } from "antd";
+import { Button, Space, Tag } from "antd";
 import type { TableProps } from "antd";
 import { PlusOutlined, ReloadOutlined } from "@ant-design/icons";
 import useStaffManagement from "../hooks/useStaffManagement";
@@ -15,8 +15,6 @@ export default function StaffManagement() {
     staff,
     isLoading,
     isSaving,
-    errorMessage,
-    successMessage,
     retry,
     createStaffAccount,
   } = useStaffManagement();
@@ -45,8 +43,6 @@ export default function StaffManagement() {
 
   return (
     <div className={styles.page}>
-      {errorMessage ? <Alert type="error" showIcon title={errorMessage} /> : null}
-      {successMessage ? <Alert type="success" showIcon title={successMessage} /> : null}
       <section className={styles.panel} aria-label="Danh sách nhân viên lễ tân">
         <div className={styles.toolbar}>
           <span>{staff.length} tài khoản</span>
@@ -77,7 +73,6 @@ export default function StaffManagement() {
       <StaffEditorModal
         open={isEditorOpen}
         isSaving={isSaving}
-        errorMessage={errorMessage}
         onCancel={() => setIsEditorOpen(false)}
         onSubmit={createAccount}
       />

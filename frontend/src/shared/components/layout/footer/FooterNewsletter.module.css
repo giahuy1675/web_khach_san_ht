@@ -61,10 +61,3 @@
   stroke: currentColor;
   stroke-width: 1.2;
 }
-
-.success {
-  margin: 12px 0 0;
-  color: var(--color-muted);
-  font-size: 12px;
-  line-height: 20px;
-}

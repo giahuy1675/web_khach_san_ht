@@ -6,10 +6,11 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   AppstoreOutlined,
   CalendarOutlined,
+  DollarOutlined,
   HomeOutlined,
   TeamOutlined,
 } from "@ant-design/icons";
-import { ConfigProvider, Menu } from "antd";
+import { ConfigProvider, Menu, Modal } from "antd";
 import type { MenuProps } from "antd";
 import { ApiError } from "@/shared/lib/apiClient";
 import { clearAuthSession, getAuthSessionToken } from "@/shared/lib/authSession";
@@ -57,6 +58,11 @@ const items: MenuItem[] = [
         type: "group",
         children: [
           {
+            key: "/admin/gia-theo-mua",
+            label: "Giá theo mùa",
+            icon: <DollarOutlined />,
+          },
+          {
             key: "/admin/dat-phong",
             label: "Đặt phòng",
             icon: <CalendarOutlined />,
@@ -92,6 +98,11 @@ const adminPages = [
     path: "/admin/tien-nghi",
     title: "Tiện nghi",
     description: "Quản lý danh mục tiện nghi và gán tiện nghi cho hạng phòng.",
+  },
+  {
+    path: "/admin/gia-theo-mua",
+    title: "Giá theo mùa",
+    description: "Quản lý lịch giá theo năm, mùa, ngày lễ và hạng phòng.",
   },
   {
     path: "/admin/dat-phong",
@@ -164,6 +175,16 @@ export default function AdminShell({ children }: AdminShellProps) {
   function signOut() {
     clearAuthSession();
     router.replace("/dang-nhap");
+  }
+
+  function confirmSignOut() {
+    Modal.confirm({
+      title: "Xác nhận đăng xuất",
+      content: "Bạn có chắc chắn muốn đăng xuất?",
+      okText: "Đăng xuất",
+      cancelText: "Hủy",
+      onOk: signOut,
+    });
   }
 
   const onMenuClick: MenuProps["onClick"] = ({ key }) => {
@@ -240,6 +261,9 @@ export default function AdminShell({ children }: AdminShellProps) {
           </nav>
 
           <p className={styles.sidebarNote}>Hệ thống quản lý River Hotel Hà Tiên</p>
+          <button className={styles.signOutButton} type="button" onClick={confirmSignOut}>
+            Đăng xuất
+          </button>
         </aside>
 
         <div className={styles.main}>
@@ -249,13 +273,7 @@ export default function AdminShell({ children }: AdminShellProps) {
               <p>{activePage.description}</p>
             </div>
             <div className={styles.account}>
-              <Link className={styles.siteLink} href="/">
-                Xem website
-              </Link>
               <span className={styles.email}>{currentUser.email}</span>
-              <button className={styles.signOutButton} type="button" onClick={signOut}>
-                Đăng xuất
-              </button>
             </div>
           </header>
           <main className={styles.content}>{children}</main>

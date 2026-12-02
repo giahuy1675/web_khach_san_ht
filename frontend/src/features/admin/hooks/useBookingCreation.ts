@@ -4,17 +4,20 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { ApiError } from "@/shared/lib/apiClient";
 import { clearAuthSession, getAuthSessionToken } from "@/shared/lib/authSession";
+import useAppNotification from "@/shared/hooks/useAppNotification";
 import {
   createStaffBooking as createStaffBookingRequest,
+  getPriceChangeQuote,
   searchRoomAvailability,
 } from "../services/bookingsService";
-import type { CreateBookingInput } from "../types";
+import type { AvailableRoomType, CreateBookingInput, RoomAvailabilitySearch } from "../types";
 
 export default function useBookingCreation() {
   const router = useRouter();
+  const notification = useAppNotification();
   const [isSaving, setIsSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
-  const [successMessage, setSuccessMessage] = useState("");
+  const [priceChangeQuote, setPriceChangeQuote] = useState<AvailableRoomType | null>(null);
 
   async function createBooking(input: CreateBookingInput): Promise<boolean> {
     const token = getAuthSessionToken();
@@ -25,10 +28,10 @@ export default function useBookingCreation() {
 
     setIsSaving(true);
     setErrorMessage("");
-    setSuccessMessage("");
+    setPriceChangeQuote(null);
     try {
       await createStaffBookingRequest(token, input);
-      setSuccessMessage("Đã tạo đặt phòng chờ xác nhận.");
+      notification.success("Đã tạo đặt phòng chờ xác nhận.");
       return true;
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
@@ -41,7 +44,16 @@ export default function useBookingCreation() {
         return false;
       }
 
-      setErrorMessage(
+      const currentQuote = error instanceof ApiError && error.status === 409
+        ? getPriceChangeQuote(error)
+        : null;
+      if (currentQuote) {
+        setPriceChangeQuote(currentQuote);
+        setErrorMessage("Giá phòng vừa thay đổi. Hãy xem lại mức giá mới bên dưới rồi xác nhận lại.");
+        return false;
+      }
+
+      notification.error(
         error instanceof ApiError && error.status === 409
           ? "Thời gian hoặc hạng phòng vừa thay đổi. Vui lòng kiểm tra lại tình trạng phòng."
           : error instanceof ApiError
@@ -57,12 +69,16 @@ export default function useBookingCreation() {
   return {
     isSaving,
     errorMessage,
-    successMessage,
+    priceChangeQuote,
     clearMessages: () => {
       setErrorMessage("");
-      setSuccessMessage("");
+      setPriceChangeQuote(null);
     },
-    searchRoomAvailability,
+    searchRoomAvailability: (query: RoomAvailabilitySearch) => {
+      setPriceChangeQuote(null);
+      setErrorMessage("");
+      return searchRoomAvailability(query);
+    },
     createBooking,
   };
 }

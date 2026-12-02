@@ -160,7 +160,7 @@ export default function CreateBookingFields({
               placeholder="Kiểm tra phòng trống trước"
               options={availableRoomTypes.map((roomType) => ({
                 value: roomType.roomTypeId,
-                label: `${roomType.name} · còn ${roomType.availableRooms} phòng · ${roomType.pricePerNight.toLocaleString("vi-VN")} ₫/đêm`,
+                label: `${roomType.name} · còn ${roomType.availableRooms} phòng · ${roomType.totalPrice.toLocaleString("vi-VN")} ₫/${roomType.nights} đêm`,
               }))}
             />
           </Form.Item>

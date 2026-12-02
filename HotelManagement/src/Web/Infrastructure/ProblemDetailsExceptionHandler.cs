@@ -1,4 +1,5 @@
 using HotelManagement.Application.Common.Exceptions;
+using HotelManagement.Application.Bookings.Exceptions;
 using Microsoft.AspNetCore.Diagnostics;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -73,6 +74,10 @@ public class ProblemDetailsExceptionHandler : IExceptionHandler
         };
 
         if (problemDetails is null) return false;
+        if (exception is BookingPriceChangedException priceChangedException)
+        {
+            problemDetails.Extensions["currentQuote"] = priceChangedException.CurrentQuote;
+        }
 
         httpContext.Response.StatusCode = statusCode;
         await httpContext.Response.WriteAsJsonAsync(problemDetails, cancellationToken);

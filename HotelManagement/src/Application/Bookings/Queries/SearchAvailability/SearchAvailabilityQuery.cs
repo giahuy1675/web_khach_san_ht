@@ -36,23 +36,40 @@ public sealed class SearchAvailabilityQueryHandler(IApplicationDbContext context
             request.CheckInDate,
             request.CheckOutDate,
             cancellationToken);
+        var publishedPlans = await SeasonalRoomPricing.LoadPublishedPlansAsync(
+            context,
+            request.CheckInDate,
+            request.CheckOutDate,
+            cancellationToken);
 
         return roomTypes
-            .Select(roomType => new RoomAvailabilityDto(
-                roomType.Id,
-                roomType.Code,
-                roomType.Name,
-                roomType.Description,
-                roomType.BasePricePerNight,
-                roomType.AreaSqm,
-                roomType.BedType,
-                roomType.ViewType,
-                roomType.MaxAdults,
-                roomType.MaxChildren,
-                roomType.MaxOccupancy,
-                roomType.AllowsPets,
-                availableCounts.GetValueOrDefault(roomType.Id)))
-            .Where(roomType => roomType.AvailableRooms > 0)
+            .Where(roomType => availableCounts.GetValueOrDefault(roomType.Id) > 0)
+            .Select(roomType =>
+            {
+                var quote = SeasonalRoomPricing.Calculate(
+                    roomType,
+                    publishedPlans,
+                    request.CheckInDate,
+                    request.CheckOutDate);
+                return new RoomAvailabilityDto(
+                    roomType.Id,
+                    roomType.Code,
+                    roomType.Name,
+                    roomType.Description,
+                    quote.AveragePricePerNight,
+                    roomType.AreaSqm,
+                    roomType.BedType,
+                    roomType.ViewType,
+                    roomType.MaxAdults,
+                    roomType.MaxChildren,
+                    roomType.MaxOccupancy,
+                    roomType.AllowsPets,
+                    availableCounts.GetValueOrDefault(roomType.Id),
+                    quote.Nights,
+                    quote.TotalPrice,
+                    quote.PriceBreakdown);
+            })
+            .OrderBy(roomType => roomType.TotalPrice)
             .ToList();
     }
 }

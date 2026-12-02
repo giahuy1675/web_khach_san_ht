@@ -6,38 +6,36 @@ import { useRouter } from "next/navigation";
 import { authContent } from "@/config/auth";
 import { siteConfig } from "@/config/site";
 import { ApiError } from "@/shared/lib/apiClient";
+import useAppNotification from "@/shared/hooks/useAppNotification";
 import { getCurrentUser } from "@/shared/services/currentUserService";
 import { getAuthErrorMessage, loginCustomer, saveAuthSession } from "../services/authService";
 import styles from "./AuthForm.module.css";
 
 export default function LoginForm() {
   const router = useRouter();
+  const notification = useAppNotification();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [errorMessage, setErrorMessage] = useState("");
-  const [successMessage, setSuccessMessage] = useState("");
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
-    setErrorMessage("");
-    setSuccessMessage("");
     setIsSubmitting(true);
 
     try {
       const session = await loginCustomer(email.trim(), password);
       const currentUser = await getCurrentUser(session.accessToken);
       saveAuthSession(session);
-      setSuccessMessage(authContent.login.successLabel);
+      notification.success(authContent.login.successLabel);
       router.replace(
         currentUser.roles.includes("Administrator") ? "/admin" : "/",
       );
     } catch (error) {
       if (error instanceof ApiError) {
-        setErrorMessage(getAuthErrorMessage(error, "login"));
+        notification.error(getAuthErrorMessage(error, "login"));
       } else {
-        setErrorMessage(authContent.genericError);
+        notification.error(authContent.genericError);
       }
     } finally {
       setIsSubmitting(false);
@@ -104,17 +102,6 @@ export default function LoginForm() {
             {authContent.login.supportLabel}
           </a>
         </div>
-
-        {errorMessage && (
-          <p className={`${styles.feedback} ${styles.error}`} role="alert">
-            {errorMessage}
-          </p>
-        )}
-        {successMessage && (
-          <p className={`${styles.feedback} ${styles.success}`} role="status">
-            {successMessage}
-          </p>
-        )}
 
         <button className={styles.submit} type="submit" disabled={isSubmitting}>
           {isSubmitting ? authContent.login.submittingLabel : authContent.login.submitLabel}

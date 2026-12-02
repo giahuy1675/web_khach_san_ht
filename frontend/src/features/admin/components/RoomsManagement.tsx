@@ -1,12 +1,12 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Alert, Button, Input, Select } from "antd";
+import { Button, Input, Select } from "antd";
 import { PlusOutlined, ReloadOutlined } from "@ant-design/icons";
 import useRoomsManagement from "../hooks/useRoomsManagement";
 import { roomStatuses, roomStatusIconColors, roomStatusLabels } from "../roomStatuses";
 import type { ManagedRoom, RoomInput, RoomStatus } from "../types";
-import RoomEditorModal from "./RoomEditorModal";
+import RoomEditorDrawer from "./RoomEditorDrawer";
 import RoomsTable from "./RoomsTable";
 import styles from "./RoomsManagement.module.css";
 
@@ -16,8 +16,6 @@ export default function RoomsManagement() {
     roomTypes,
     isLoading,
     isSaving,
-    errorMessage,
-    successMessage,
     retry,
     createRoom,
     updateRoom,
@@ -60,9 +58,6 @@ export default function RoomsManagement() {
 
   return (
     <div className={styles.page}>
-      {errorMessage ? <Alert type="error" showIcon title={errorMessage} /> : null}
-      {successMessage ? <Alert type="success" showIcon title={successMessage} /> : null}
-
       <section className={styles.panel} aria-label="Danh sách phòng">
         <div className={styles.toolbar}>
           <Input.Search
@@ -134,7 +129,7 @@ export default function RoomsManagement() {
         Trạng thái “Đang có khách” được điều khiển qua quy trình nhận/trả phòng.
       </p>
 
-      <RoomEditorModal
+      <RoomEditorDrawer
         open={isEditorOpen}
         room={editingRoom}
         roomTypes={roomTypes}

@@ -7,6 +7,7 @@ using HotelManagement.Application.Bookings.Queries.GetBookingById;
 using HotelManagement.Application.Bookings.Queries.GetMyBookings;
 using HotelManagement.Application.Bookings.Queries.GetStaffBookings;
 using HotelManagement.Application.Bookings.Queries.SearchAvailability;
+using HotelManagement.Application.RoomRatePlans.Models;
 using HotelManagement.Domain.Enums;
 using Microsoft.AspNetCore.Http.HttpResults;
 
@@ -87,7 +88,9 @@ public sealed class Bookings : IEndpointGroup
                 request.GuestFullName,
                 request.GuestPhoneNumber,
                 request.GuestEmail,
-                request.SpecialRequests),
+                request.SpecialRequests,
+                request.ExpectedTotalAmount,
+                request.ExpectedPriceBreakdown),
             cancellationToken);
 
         return TypedResults.Created($"/api/Bookings/{booking.Id}", booking);
@@ -208,6 +211,10 @@ public sealed record CreateBookingRequest
     public string? GuestEmail { get; init; }
 
     public string? SpecialRequests { get; init; }
+
+    public decimal? ExpectedTotalAmount { get; init; }
+
+    public IReadOnlyList<PriceBreakdownDto>? ExpectedPriceBreakdown { get; init; }
 }
 
 /// <summary>Identifies a physical room to assign to a booking.</summary>

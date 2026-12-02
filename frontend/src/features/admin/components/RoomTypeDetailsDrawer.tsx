@@ -1,14 +1,13 @@
 "use client";
 
 import { Button, Descriptions, Drawer, Flex, Space, Tag } from "antd";
-import { EditOutlined, SettingOutlined } from "@ant-design/icons";
+import { EditOutlined } from "@ant-design/icons";
 import type { ManagedRoomType } from "../types";
 
 type RoomTypeDetailsDrawerProps = {
   roomType: ManagedRoomType | null;
   onClose: () => void;
   onEdit: (roomType: ManagedRoomType) => void;
-  onManageAmenities: (roomType: ManagedRoomType) => void;
 };
 
 const currencyFormatter = new Intl.NumberFormat("vi-VN", {
@@ -21,29 +20,17 @@ export default function RoomTypeDetailsDrawer({
   roomType,
   onClose,
   onEdit,
-  onManageAmenities,
 }: RoomTypeDetailsDrawerProps) {
   return (
     <Drawer
       title={roomType ? `Chi tiết hạng phòng ${roomType.name}` : "Chi tiết hạng phòng"}
       placement="right"
-      size={600}
+      width="min(820px, 100vw)"
       open={roomType !== null}
       onClose={onClose}
       extra={
         <Space>
           <Button onClick={onClose}>Đóng</Button>
-          <Button
-            icon={<SettingOutlined />}
-            disabled={!roomType}
-            onClick={() => {
-              if (!roomType) return;
-              onClose();
-              onManageAmenities(roomType);
-            }}
-          >
-            Tiện nghi
-          </Button>
           <Button
             type="primary"
             icon={<EditOutlined />}

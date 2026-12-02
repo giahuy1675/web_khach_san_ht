@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ApiError } from "@/shared/lib/apiClient";
 import { clearAuthSession, getAuthSessionToken } from "@/shared/lib/authSession";
+import useAppNotification from "@/shared/hooks/useAppNotification";
 import {
   createAmenity as createAmenityRequest,
   deleteAmenity as deleteAmenityRequest,
@@ -14,11 +15,10 @@ import type { AmenityInput, ManagedAmenity } from "../types";
 
 export default function useAmenitiesManagement() {
   const router = useRouter();
+  const notification = useAppNotification();
   const [amenities, setAmenities] = useState<ManagedAmenity[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
-  const [errorMessage, setErrorMessage] = useState("");
-  const [successMessage, setSuccessMessage] = useState("");
   const [retryKey, setRetryKey] = useState(0);
 
   useEffect(() => {
@@ -26,7 +26,6 @@ export default function useAmenitiesManagement() {
 
     async function loadAmenities() {
       setIsLoading(true);
-      setErrorMessage("");
       const token = getAuthSessionToken();
       if (!token) {
         router.replace("/dang-nhap");
@@ -47,7 +46,7 @@ export default function useAmenitiesManagement() {
           router.replace("/");
           return;
         }
-        setErrorMessage(
+        notification.error(
           error instanceof ApiError ? error.message : "Không thể tải danh sách tiện nghi.",
         );
       } finally {
@@ -59,7 +58,7 @@ export default function useAmenitiesManagement() {
     return () => {
       isCurrent = false;
     };
-  }, [retryKey, router]);
+  }, [notification, retryKey, router]);
 
   async function runMutation(
     action: (token: string) => Promise<unknown>,
@@ -72,11 +71,9 @@ export default function useAmenitiesManagement() {
     }
 
     setIsSaving(true);
-    setErrorMessage("");
-    setSuccessMessage("");
     try {
       await action(token);
-      setSuccessMessage(message);
+      notification.success(message);
       setRetryKey((current) => current + 1);
       return true;
     } catch (error) {
@@ -89,7 +86,7 @@ export default function useAmenitiesManagement() {
         router.replace("/");
         return false;
       }
-      setErrorMessage(
+      notification.error(
         error instanceof ApiError && error.status === 409
           ? "Tiện nghi đang được gắn với hạng phòng. Hãy gỡ khỏi các hạng phòng trước khi xóa."
           : error instanceof ApiError
@@ -106,8 +103,6 @@ export default function useAmenitiesManagement() {
     amenities,
     isLoading,
     isSaving,
-    errorMessage,
-    successMessage,
     retry: () => setRetryKey((current) => current + 1),
     createAmenity: (input: AmenityInput) =>
       runMutation((token) => createAmenityRequest(token, input), "Đã thêm tiện nghi."),

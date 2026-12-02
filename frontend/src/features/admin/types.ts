@@ -81,6 +81,19 @@ export type RoomInput = {
 
 export type BookingStatus = "Pending" | "Confirmed" | "CheckedIn" | "CheckedOut" | "Cancelled";
 
+export type PriceBreakdown = {
+  seasonName: string;
+  nights: number;
+  pricePerNight: number;
+  totalPrice: number;
+};
+
+export type NightlyRate = {
+  stayDate: string;
+  seasonName: string;
+  pricePerNight: number;
+};
+
 export type ManagedBookingRoom = {
   id: number;
   roomTypeId: number;
@@ -89,6 +102,8 @@ export type ManagedBookingRoom = {
   roomNumber: string | null;
   pricePerNight: number;
   nights: number;
+  nightlyRates: NightlyRate[];
+  priceBreakdown: PriceBreakdown[];
 };
 
 export type ManagedBooking = {
@@ -126,6 +141,9 @@ export type AvailableRoomType = {
   name: string;
   pricePerNight: number;
   availableRooms: number;
+  nights: number;
+  totalPrice: number;
+  priceBreakdown: PriceBreakdown[];
 };
 
 export type CreateBookingInput = RoomAvailabilitySearch & {
@@ -134,11 +152,17 @@ export type CreateBookingInput = RoomAvailabilitySearch & {
   guestPhoneNumber: string;
   guestEmail: string | null;
   specialRequests: string | null;
+  expectedTotalAmount: number;
+  expectedPriceBreakdown: PriceBreakdown[];
 };
 
 export type CreateBookingFormValues = Omit<
   CreateBookingInput,
-  "roomTypeId" | "guestEmail" | "specialRequests"
+  | "roomTypeId"
+  | "guestEmail"
+  | "specialRequests"
+  | "expectedTotalAmount"
+  | "expectedPriceBreakdown"
 > & {
   roomTypeId?: number;
   guestEmail?: string;
@@ -175,4 +199,58 @@ export type ManagedStaffAccount = {
 export type CreateStaffInput = {
   email: string;
   password: string;
+};
+
+export type SeasonDateRange = {
+  startDate: string;
+  endDate: string;
+};
+
+export type SeasonRoomTypeRate = {
+  roomTypeId: number;
+  pricePerNight: number;
+};
+
+export type RoomRateSeason = {
+  id: number;
+  name: string;
+  dateRanges: SeasonDateRange[];
+  roomTypeRates: SeasonRoomTypeRate[];
+};
+
+export type AnnualRatePlan = {
+  id: number;
+  year: number;
+  version: number;
+  status: "Draft" | "Published" | "Archived";
+  publishedAt: string | null;
+  seasons: RoomRateSeason[];
+};
+
+export type AnnualRatePlanYear = {
+  year: number;
+  publishedPlan: AnnualRatePlan | null;
+  draftPlan: AnnualRatePlan | null;
+};
+
+export type AnnualRatePlanSummary = {
+  year: number;
+  publishedVersion: number | null;
+  draftVersion: number | null;
+  lastModified: string;
+};
+
+export type RoomRateSeasonInput = Omit<RoomRateSeason, "id">;
+
+export type SeasonalPricingFormValues = {
+  seasons: Array<{
+    name: string;
+    dateRanges: Array<{
+      startDate?: string;
+      endDate?: string;
+    }>;
+    roomTypeRates: Array<{
+      pricePerNight?: number;
+    }>;
+  }>;
 };

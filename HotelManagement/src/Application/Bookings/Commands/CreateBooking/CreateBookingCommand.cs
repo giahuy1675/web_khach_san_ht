@@ -1,10 +1,13 @@
 using System.Data;
 using FluentValidation.Results;
 using HotelManagement.Application.Bookings.Models;
+using HotelManagement.Application.Bookings.Exceptions;
+using HotelManagement.Application.Bookings;
 using HotelManagement.Application.Common.Exceptions;
 using HotelManagement.Application.Common.Interfaces;
 using HotelManagement.Application.Common.PhoneNumbers;
 using HotelManagement.Application.Common.Security;
+using HotelManagement.Application.RoomRatePlans.Models;
 using HotelManagement.Domain.Constants;
 using HotelManagement.Domain.Entities;
 using HotelManagement.Domain.Enums;
@@ -22,7 +25,9 @@ public sealed record CreateBookingCommand(
     string GuestFullName,
     string GuestPhoneNumber,
     string? GuestEmail,
-    string? SpecialRequests) : IRequest<BookingDto>;
+    string? SpecialRequests,
+    decimal? ExpectedTotalAmount = null,
+    IReadOnlyList<PriceBreakdownDto>? ExpectedPriceBreakdown = null) : IRequest<BookingDto>;
 
 public sealed class CreateBookingCommandHandler(
     IApplicationDbContext context,
@@ -96,6 +101,42 @@ public sealed class CreateBookingCommandHandler(
             throw new BookingConflictException("The selected room type is no longer available for these dates.");
         }
 
+        var publishedPlans = await SeasonalRoomPricing.LoadPublishedPlansAsync(
+            context,
+            request.CheckInDate,
+            request.CheckOutDate,
+            cancellationToken);
+        var quote = SeasonalRoomPricing.Calculate(
+            roomType,
+            publishedPlans,
+            request.CheckInDate,
+            request.CheckOutDate);
+        if ((request.ExpectedTotalAmount.HasValue
+                && request.ExpectedTotalAmount.Value != quote.TotalPrice)
+            || (request.ExpectedPriceBreakdown is not null
+                && !request.ExpectedPriceBreakdown.SequenceEqual(quote.PriceBreakdown)))
+        {
+            throw new BookingPriceChangedException(
+                "The room price changed after the quote was shown. Confirm the updated price before booking.",
+                new RoomAvailabilityDto(
+                    roomType.Id,
+                    roomType.Code,
+                    roomType.Name,
+                    roomType.Description,
+                    quote.AveragePricePerNight,
+                    roomType.AreaSqm,
+                    roomType.BedType,
+                    roomType.ViewType,
+                    roomType.MaxAdults,
+                    roomType.MaxChildren,
+                    roomType.MaxOccupancy,
+                    roomType.AllowsPets,
+                    availableCounts.GetValueOrDefault(roomType.Id),
+                    quote.Nights,
+                    quote.TotalPrice,
+                    quote.PriceBreakdown));
+        }
+
         var isCustomer = user.Roles?.Contains(Roles.Customer) == true;
         var guest = isCustomer
             ? await context.Guests
@@ -120,8 +161,24 @@ public sealed class CreateBookingCommandHandler(
             guest.Email = request.GuestEmail?.Trim();
         }
 
-        var nights = request.CheckOutDate.DayNumber - request.CheckInDate.DayNumber;
-        var total = roomType.BasePricePerNight * nights;
+        var nights = quote.Nights;
+        var total = quote.TotalPrice;
+        var bookingRoom = new BookingRoom
+        {
+            RoomType = roomType,
+            PricePerNight = quote.AveragePricePerNight,
+            Nights = nights
+        };
+        foreach (var rate in quote.NightlyRates)
+        {
+            bookingRoom.NightlyRates.Add(new BookingRoomNightlyRate
+            {
+                StayDate = rate.StayDate,
+                SeasonName = rate.SeasonName,
+                PricePerNight = rate.PricePerNight
+            });
+        }
+
         var booking = new Booking
         {
             BookingCode = $"HT-{Guid.NewGuid():N}".ToUpperInvariant(),
@@ -134,15 +191,7 @@ public sealed class CreateBookingCommandHandler(
             Status = BookingStatus.Pending,
             SubTotal = total,
             TotalAmount = total,
-            BookingRooms =
-            {
-                new BookingRoom
-                {
-                    RoomType = roomType,
-                    PricePerNight = roomType.BasePricePerNight,
-                    Nights = nights
-                }
-            },
+            BookingRooms = { bookingRoom },
             SpecialRequests = request.SpecialRequests?.Trim()
         };
 
@@ -194,5 +243,19 @@ public sealed class CreateBookingCommandValidator : AbstractValidator<CreateBook
 
         RuleFor(command => command.SpecialRequests)
             .MaximumLength(1000);
+
+        RuleFor(command => command.ExpectedTotalAmount)
+            .GreaterThanOrEqualTo(0)
+            .When(command => command.ExpectedTotalAmount.HasValue);
+
+        RuleForEach(command => command.ExpectedPriceBreakdown)
+            .ChildRules(breakdown =>
+            {
+                breakdown.RuleFor(item => item.SeasonName).NotEmpty().MaximumLength(100);
+                breakdown.RuleFor(item => item.Nights).GreaterThan(0);
+                breakdown.RuleFor(item => item.PricePerNight).GreaterThan(0);
+                breakdown.RuleFor(item => item.TotalPrice).GreaterThan(0);
+            })
+            .When(command => command.ExpectedPriceBreakdown is not null);
     }
 }

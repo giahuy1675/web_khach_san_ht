@@ -31,6 +31,8 @@ public sealed class GetMyBookingsQueryHandler(
                 .ThenInclude(room => room.RoomType)
             .Include(booking => booking.BookingRooms)
                 .ThenInclude(room => room.Room)
+            .Include(booking => booking.BookingRooms)
+                .ThenInclude(room => room.NightlyRates)
             .OrderByDescending(booking => booking.Created)
             .Take(100)
             .ToListAsync(cancellationToken);

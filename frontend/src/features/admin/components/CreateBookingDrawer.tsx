@@ -1,7 +1,7 @@
 "use client";
 
-import { useState } from "react";
-import { Alert, Button, Drawer, Form, Space } from "antd";
+import { useEffect, useState } from "react";
+import { Alert, Button, Card, Drawer, Form, Space } from "antd";
 import CreateBookingFields from "./CreateBookingFields";
 import type {
   AvailableRoomType,
@@ -14,6 +14,7 @@ type CreateBookingDrawerProps = {
   open: boolean;
   isSaving: boolean;
   errorMessage: string;
+  priceChangeQuote: AvailableRoomType | null;
   initialRoomTypeId?: number;
   initialRoomNumber?: string;
   onCancel: () => void;
@@ -42,6 +43,7 @@ export default function CreateBookingDrawer({
   open,
   isSaving,
   errorMessage,
+  priceChangeQuote,
   initialRoomTypeId,
   initialRoomNumber,
   onCancel,
@@ -49,10 +51,24 @@ export default function CreateBookingDrawer({
   onCreateBooking,
 }: CreateBookingDrawerProps) {
   const [form] = Form.useForm<CreateBookingFormValues>();
+  const selectedRoomTypeId = Form.useWatch("roomTypeId", form);
   const [availableRoomTypes, setAvailableRoomTypes] = useState<AvailableRoomType[]>([]);
   const [isSearching, setIsSearching] = useState(false);
   const [searchError, setSearchError] = useState("");
   const today = toLocalDateString(new Date());
+  const selectedRoomType = availableRoomTypes.find(
+    (roomType) => roomType.roomTypeId === selectedRoomTypeId,
+  );
+
+  useEffect(() => {
+    if (!priceChangeQuote) return;
+
+    setAvailableRoomTypes((current) => [
+      ...current.filter((roomType) => roomType.roomTypeId !== priceChangeQuote.roomTypeId),
+      priceChangeQuote,
+    ]);
+    form.setFieldValue("roomTypeId", priceChangeQuote.roomTypeId);
+  }, [form, priceChangeQuote]);
 
   function resetForm() {
     form.resetFields();
@@ -117,6 +133,10 @@ export default function CreateBookingDrawer({
 
   async function submit(values: CreateBookingFormValues) {
     if (values.roomTypeId === undefined) return;
+    const quote = availableRoomTypes.find(
+      (roomType) => roomType.roomTypeId === values.roomTypeId,
+    );
+    if (!quote) return;
 
     const saved = await onCreateBooking({
       ...values,
@@ -125,6 +145,8 @@ export default function CreateBookingDrawer({
       guestPhoneNumber: values.guestPhoneNumber.trim(),
       guestEmail: values.guestEmail?.trim() || null,
       specialRequests: values.specialRequests?.trim() || null,
+      expectedTotalAmount: quote.totalPrice,
+      expectedPriceBreakdown: quote.priceBreakdown,
     });
 
     if (saved) {
@@ -176,8 +198,34 @@ export default function CreateBookingDrawer({
       }
       destroyOnHidden
     >
-      {errorMessage ? (
+      {errorMessage && !priceChangeQuote ? (
         <Alert type="error" showIcon title={errorMessage} style={{ marginBottom: 16 }} />
+      ) : null}
+      {priceChangeQuote ? (
+        <Alert
+          type="warning"
+          showIcon
+          title="Giá phòng vừa thay đổi"
+          description={
+            <div>
+              <p>{errorMessage || "Hãy kiểm tra giá mới rồi xác nhận lại."}</p>
+              <strong>
+                Tổng {priceChangeQuote.nights} đêm:{" "}
+                {priceChangeQuote.totalPrice.toLocaleString("vi-VN")} ₫
+              </strong>
+              <ul>
+                {priceChangeQuote.priceBreakdown.map((item) => (
+                  <li key={`${item.seasonName}:${item.pricePerNight}`}>
+                    {item.seasonName}: {item.nights} đêm ×{" "}
+                    {item.pricePerNight.toLocaleString("vi-VN")} ₫
+                  </li>
+                ))}
+              </ul>
+              <p>Nhấn “Tạo đặt phòng” lần nữa để xác nhận mức giá mới.</p>
+            </div>
+          }
+          style={{ marginBottom: 16 }}
+        />
       ) : null}
       {searchError ? (
         <Alert type="warning" showIcon title={searchError} style={{ marginBottom: 16 }} />
@@ -192,6 +240,21 @@ export default function CreateBookingDrawer({
         onFinish={(values) => void submit(values)}
         onValuesChange={invalidateAvailability}
       />
+      {selectedRoomType ? (
+        <Card size="small" title={`Giá dự kiến · ${selectedRoomType.nights} đêm`} style={{ marginTop: 16 }}>
+          <Space direction="vertical" size={4}>
+            {selectedRoomType.priceBreakdown.map((item) => (
+              <span key={`${item.seasonName}:${item.pricePerNight}`}>
+                {item.seasonName}: {item.nights} đêm ×{" "}
+                {item.pricePerNight.toLocaleString("vi-VN")} ₫
+              </span>
+            ))}
+            <strong>
+              Tổng tiền: {selectedRoomType.totalPrice.toLocaleString("vi-VN")} ₫
+            </strong>
+          </Space>
+        </Card>
+      ) : null}
     </Drawer>
   );
 }

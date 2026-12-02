@@ -17,4 +17,6 @@ public class BookingRoom : BaseEntity
     public decimal PricePerNight { get; set; }
 
     public int Nights { get; set; }
+
+    public IList<BookingRoomNightlyRate> NightlyRates { get; private set; } = new List<BookingRoomNightlyRate>();
 }

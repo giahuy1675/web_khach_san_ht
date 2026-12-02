@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Dropdown, Flex, Modal, Space, Switch, Tag } from "antd";
+import { Button, Dropdown, Modal, Space, Switch, Tag } from "antd";
 import type { MenuProps, TableProps } from "antd";
 import { MoreOutlined, PlusOutlined, ReloadOutlined } from "@ant-design/icons";
 import type { ManagedRoomType } from "../types";
@@ -18,7 +18,6 @@ type RoomTypesTableProps = {
   onReload: () => void;
   onCreate: () => void;
   onEdit: (roomType: ManagedRoomType) => void;
-  onManageAmenities: (roomType: ManagedRoomType) => void;
   onDeactivate: (id: number) => Promise<boolean>;
 };
 
@@ -37,7 +36,6 @@ export default function RoomTypesTable({
   onReload,
   onCreate,
   onEdit,
-  onManageAmenities,
   onDeactivate,
 }: RoomTypesTableProps) {
   const [selectedRoomTypeId, setSelectedRoomTypeId] = useState<number | null>(null);
@@ -83,15 +81,9 @@ export default function RoomTypesTable({
       title: "Tiện nghi",
       key: "amenities",
       render: (_value: unknown, roomType) => (
-        <Flex gap="small" align="center" wrap>
-          {roomType.amenities.length > 0
-            ? roomType.amenities.map((amenity) => (
-                <Tag color="geekblue" key={amenity.id}>
-                  {amenity.name}
-                </Tag>
-              ))
-            : <Tag>Chưa gán tiện nghi</Tag>}
-        </Flex>
+        <Tag color={roomType.amenities.length > 0 ? "geekblue" : "default"}>
+          {roomType.amenities.length} tiện nghi
+        </Tag>
       ),
     },
     {
@@ -112,7 +104,6 @@ export default function RoomTypesTable({
       render: (_value: unknown, roomType) => {
         const items: MenuProps["items"] = [
           { key: "edit", label: "Sửa hạng phòng" },
-          { key: "amenities", label: "Quản lý tiện nghi" },
           ...(roomType.isActive
             ? [
                 { type: "divider" as const },
@@ -130,7 +121,6 @@ export default function RoomTypesTable({
               onClick: ({ key, domEvent }) => {
                 domEvent.stopPropagation();
                 if (key === "edit") onEdit(roomType);
-                if (key === "amenities") onManageAmenities(roomType);
                 if (key === "deactivate") {
                   Modal.confirm({
                     title: `Ngừng kinh doanh ${roomType.name}?`,
@@ -204,7 +194,6 @@ export default function RoomTypesTable({
         roomType={selectedRoomType}
         onClose={() => setSelectedRoomTypeId(null)}
         onEdit={onEdit}
-        onManageAmenities={onManageAmenities}
       />
     </section>
   );

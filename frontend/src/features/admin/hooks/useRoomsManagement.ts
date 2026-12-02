@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ApiError } from "@/shared/lib/apiClient";
 import { clearAuthSession, getAuthSessionToken } from "@/shared/lib/authSession";
+import useAppNotification from "@/shared/hooks/useAppNotification";
 import { getManagedRoomTypes } from "../services/roomTypesService";
 import {
   changeRoomStatus as changeRoomStatusRequest,
@@ -16,12 +17,12 @@ import type { ManagedRoom, ManagedRoomType, RoomInput, RoomStatus } from "../typ
 
 export default function useRoomsManagement() {
   const router = useRouter();
+  const notification = useAppNotification();
   const [rooms, setRooms] = useState<ManagedRoom[]>([]);
   const [roomTypes, setRoomTypes] = useState<ManagedRoomType[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
-  const [successMessage, setSuccessMessage] = useState("");
   const [retryKey, setRetryKey] = useState(0);
 
   useEffect(() => {
@@ -60,9 +61,10 @@ export default function useRoomsManagement() {
           return;
         }
 
-        setErrorMessage(
-          error instanceof ApiError ? error.message : "Không thể tải dữ liệu phòng.",
-        );
+        const message =
+          error instanceof ApiError ? error.message : "Không thể tải dữ liệu phòng.";
+        setErrorMessage(message);
+        notification.error(message);
       } finally {
         if (isCurrent) setIsLoading(false);
       }
@@ -72,7 +74,7 @@ export default function useRoomsManagement() {
     return () => {
       isCurrent = false;
     };
-  }, [retryKey, router]);
+  }, [notification, retryKey, router]);
 
   async function runMutation(
     action: (token: string) => Promise<unknown>,
@@ -86,11 +88,10 @@ export default function useRoomsManagement() {
 
     setIsSaving(true);
     setErrorMessage("");
-    setSuccessMessage("");
 
     try {
       await action(token);
-      setSuccessMessage(message);
+      notification.success(message);
       setRetryKey((current) => current + 1);
       return true;
     } catch (error) {
@@ -105,7 +106,7 @@ export default function useRoomsManagement() {
         return false;
       }
 
-      setErrorMessage(
+      notification.error(
         error instanceof ApiError && error.status === 409
           ? "Không thể thực hiện do xung đột dữ liệu. Kiểm tra số phòng trùng, lịch sử đặt hoặc khách đang lưu trú."
           : error instanceof ApiError
@@ -124,7 +125,6 @@ export default function useRoomsManagement() {
     isLoading,
     isSaving,
     errorMessage,
-    successMessage,
     retry: () => setRetryKey((current) => current + 1),
     createRoom: (input: RoomInput) =>
       runMutation((token) => createRoomRequest(token, input), "Đã thêm phòng."),

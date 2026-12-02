@@ -1,0 +1,17 @@
+.page {
+  display: grid;
+  gap: 16px;
+}
+
+.toolbar {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.loading {
+  min-height: 240px;
+  display: grid;
+  place-items: center;
+}

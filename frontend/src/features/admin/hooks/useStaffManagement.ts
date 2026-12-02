@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ApiError } from "@/shared/lib/apiClient";
 import { clearAuthSession, getAuthSessionToken } from "@/shared/lib/authSession";
+import useAppNotification from "@/shared/hooks/useAppNotification";
 import {
   createStaffAccount as createStaffAccountRequest,
   getStaffAccounts,
@@ -12,11 +13,10 @@ import type { CreateStaffInput, ManagedStaffAccount } from "../types";
 
 export default function useStaffManagement() {
   const router = useRouter();
+  const notification = useAppNotification();
   const [staff, setStaff] = useState<ManagedStaffAccount[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
-  const [errorMessage, setErrorMessage] = useState("");
-  const [successMessage, setSuccessMessage] = useState("");
   const [retryKey, setRetryKey] = useState(0);
 
   useEffect(() => {
@@ -24,7 +24,6 @@ export default function useStaffManagement() {
 
     async function loadStaff() {
       setIsLoading(true);
-      setErrorMessage("");
       const token = getAuthSessionToken();
       if (!token) {
         router.replace("/dang-nhap");
@@ -45,7 +44,7 @@ export default function useStaffManagement() {
           router.replace("/");
           return;
         }
-        setErrorMessage(
+        notification.error(
           error instanceof ApiError ? error.message : "Không thể tải danh sách nhân viên.",
         );
       } finally {
@@ -57,7 +56,7 @@ export default function useStaffManagement() {
     return () => {
       isCurrent = false;
     };
-  }, [retryKey, router]);
+  }, [notification, retryKey, router]);
 
   async function createStaffAccount(input: CreateStaffInput): Promise<boolean> {
     const token = getAuthSessionToken();
@@ -67,11 +66,9 @@ export default function useStaffManagement() {
     }
 
     setIsSaving(true);
-    setErrorMessage("");
-    setSuccessMessage("");
     try {
       await createStaffAccountRequest(token, input);
-      setSuccessMessage("Đã tạo tài khoản lễ tân.");
+      notification.success("Đã tạo tài khoản lễ tân.");
       setRetryKey((current) => current + 1);
       return true;
     } catch (error) {
@@ -84,7 +81,7 @@ export default function useStaffManagement() {
         router.replace("/");
         return false;
       }
-      setErrorMessage(
+      notification.error(
         error instanceof ApiError
           ? error.message
           : "Không thể tạo tài khoản lễ tân.",
@@ -99,8 +96,6 @@ export default function useStaffManagement() {
     staff,
     isLoading,
     isSaving,
-    errorMessage,
-    successMessage,
     retry: () => setRetryKey((current) => current + 1),
     createStaffAccount,
   };

@@ -22,7 +22,7 @@ export const roomsPageContent = {
       },
       {
         id: "bedroom",
-        icon: "bed",
+        icon: "bed-double",
         label: "Phòng ngủ",
         items: ["Màn che", "Điều hòa không khí", "Quạt", "Wi-Fi miễn phí", "Két an toàn"],
         defaultOpen: false,

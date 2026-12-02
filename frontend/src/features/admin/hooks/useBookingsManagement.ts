@@ -4,10 +4,12 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ApiError } from "@/shared/lib/apiClient";
 import { clearAuthSession, getAuthSessionToken } from "@/shared/lib/authSession";
+import useAppNotification from "@/shared/hooks/useAppNotification";
 import {
   assignBookingRoom as assignBookingRoomRequest,
   changeBookingStatus as changeBookingStatusRequest,
   createStaffBooking as createStaffBookingRequest,
+  getPriceChangeQuote,
   getAssignableRooms as getAssignableRoomsRequest,
   getStaffBookings,
   searchRoomAvailability as searchRoomAvailabilityRequest,
@@ -16,6 +18,7 @@ import type {
   BookingStatus,
   CreateBookingInput,
   ManagedBooking,
+  AvailableRoomType,
   ManagedRoom,
   RoomAvailabilitySearch,
   StaffBookingsQuery,
@@ -23,13 +26,14 @@ import type {
 
 export default function useBookingsManagement(query: StaffBookingsQuery) {
   const router = useRouter();
+  const notification = useAppNotification();
   const [bookings, setBookings] = useState<ManagedBooking[]>([]);
   const [totalCount, setTotalCount] = useState(0);
   const [isLegacyApi, setIsLegacyApi] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
-  const [successMessage, setSuccessMessage] = useState("");
+  const [priceChangeQuote, setPriceChangeQuote] = useState<AvailableRoomType | null>(null);
   const [retryKey, setRetryKey] = useState(0);
 
   useEffect(() => {
@@ -62,9 +66,10 @@ export default function useBookingsManagement(query: StaffBookingsQuery) {
           router.replace("/");
           return;
         }
-        setErrorMessage(
-          error instanceof ApiError ? error.message : "Không thể tải danh sách đặt phòng.",
-        );
+        const message =
+          error instanceof ApiError ? error.message : "Không thể tải danh sách đặt phòng.";
+        setErrorMessage(message);
+        notification.error(message);
       } finally {
         if (isCurrent) setIsLoading(false);
       }
@@ -74,7 +79,7 @@ export default function useBookingsManagement(query: StaffBookingsQuery) {
     return () => {
       isCurrent = false;
     };
-  }, [query, retryKey, router]);
+  }, [notification, query, retryKey, router]);
 
   async function runMutation(
     action: (token: string) => Promise<unknown>,
@@ -88,10 +93,10 @@ export default function useBookingsManagement(query: StaffBookingsQuery) {
 
     setIsSaving(true);
     setErrorMessage("");
-    setSuccessMessage("");
+    setPriceChangeQuote(null);
     try {
       await action(token);
-      setSuccessMessage(message);
+      notification.success(message);
       setRetryKey((current) => current + 1);
       return true;
     } catch (error) {
@@ -104,7 +109,15 @@ export default function useBookingsManagement(query: StaffBookingsQuery) {
         router.replace("/");
         return false;
       }
-      setErrorMessage(
+      const currentQuote = error instanceof ApiError && error.status === 409
+        ? getPriceChangeQuote(error)
+        : null;
+      if (currentQuote) {
+        setPriceChangeQuote(currentQuote);
+        setErrorMessage("Giá phòng vừa thay đổi. Hãy xem lại mức giá mới bên dưới rồi xác nhận lại.");
+        return false;
+      }
+      notification.error(
         error instanceof ApiError && error.status === 409
           ? "Thao tác không phù hợp với trạng thái hoặc lịch phòng hiện tại."
           : error instanceof ApiError
@@ -139,9 +152,9 @@ export default function useBookingsManagement(query: StaffBookingsQuery) {
         router.replace("/");
         return [];
       }
-      setErrorMessage(
-        error instanceof ApiError ? error.message : "Không thể tải danh sách phòng trống.",
-      );
+      const message =
+        error instanceof ApiError ? error.message : "Không thể tải danh sách phòng trống.";
+      setErrorMessage(message);
       return [];
     }
   }
@@ -153,11 +166,18 @@ export default function useBookingsManagement(query: StaffBookingsQuery) {
     isLoading,
     isSaving,
     errorMessage,
-    successMessage,
+    priceChangeQuote,
+    clearMessages: () => {
+      setErrorMessage("");
+      setPriceChangeQuote(null);
+    },
     retry: () => setRetryKey((current) => current + 1),
     loadAssignableRooms,
-    searchRoomAvailability: (search: RoomAvailabilitySearch) =>
-      searchRoomAvailabilityRequest(search),
+    searchRoomAvailability: (search: RoomAvailabilitySearch) => {
+      setPriceChangeQuote(null);
+      setErrorMessage("");
+      return searchRoomAvailabilityRequest(search);
+    },
     createBooking: (input: CreateBookingInput) =>
       runMutation(
         (token) => createStaffBookingRequest(token, input),

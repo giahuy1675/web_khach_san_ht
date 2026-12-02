@@ -33,6 +33,7 @@ src/
 │   │   └── page.tsx             # Ghép các feature trang chủ
 │   ├── admin/
 │   │   ├── layout.tsx           # Khung quản trị dùng chung giữa các phân hệ
+│   │   ├── gia-theo-mua/page.tsx # Quản lý lịch giá phòng theo năm và mùa
 │   │   ├── phong/page.tsx       # Quản lý phòng vật lý
 │   │   ├── hang-phong/page.tsx  # Quản lý hạng phòng
 │   │   ├── tien-nghi/page.tsx   # Quản lý tiện nghi
@@ -53,31 +54,35 @@ src/
 │   │   │   ├── AdminShell.tsx
 │   │   │   ├── RoomsManagement.tsx
 │   │   │   ├── RoomsTable.tsx
-│   │   │   ├── RoomEditorModal.tsx
+│   │   │   ├── RoomEditorDrawer.tsx
 │   │   │   ├── RoomDetailsDrawer.tsx
 │   │   │   ├── RoomTypeDetailsDrawer.tsx
 │   │   │   ├── RoomTypesManagement.tsx
 │   │   │   ├── RoomTypesTable.tsx
-│   │   │   ├── RoomTypeEditorModal.tsx
-│   │   │   ├── RoomTypeAmenitiesModal.tsx
+│   │   │   ├── RoomTypeEditorDrawer.tsx
 │   │   │   ├── AmenitiesManagement.tsx
-│   │   │   ├── AmenityEditorModal.tsx
+│   │   │   ├── AmenityEditorDrawer.tsx
 │   │   │   ├── BookingsManagement.tsx
 │   │   │   ├── BookingsTable.tsx
 │   │   │   ├── BookingDetails.tsx
 │   │   │   ├── BookingRoomAssignmentModal.tsx
-│   │   │   └── StaffManagement.tsx
+│   │   │   ├── StaffManagement.tsx
+│   │   │   ├── SeasonalPricingManagement.tsx
+│   │   │   ├── AnnualRatePlanEditor.tsx
+│   │   │   └── AnnualRatePlanOverview.tsx
 │   │   ├── hooks/
 │   │   │   ├── useRoomsManagement.ts
 │   │   │   ├── useRoomTypesManagement.ts
 │   │   │   ├── useAmenitiesManagement.ts
 │   │   │   ├── useBookingsManagement.ts
 │   │   │   ├── useBookingCreation.ts
+│   │   │   ├── useSeasonalPricingManagement.ts
 │   │   │   └── useStaffManagement.ts
 │   │   ├── services/roomsService.ts
 │   │   ├── services/roomTypesService.ts
 │   │   ├── services/amenitiesService.ts
 │   │   ├── services/bookingsService.ts
+│   │   ├── services/roomRatePlansService.ts
 │   │   ├── services/staffService.ts
 │   │   ├── roomStatuses.ts
 │   │   ├── bookingStatuses.ts
@@ -112,19 +117,24 @@ src/
 │       ├── types.ts
 │       └── index.ts
 ├── shared/
-│   ├── components/layout/
-│   │   ├── SiteFooter.tsx
-│   │   ├── SiteHeader.tsx
-│   │   ├── SiteHeader.module.css
-│   │   ├── MainMenu.tsx
-│   │   ├── MegaMenu.tsx
-│   │   ├── MegaMenu.module.css
-│   │   └── SiteLayout.tsx
+│   ├── components/
+│   │   ├── NotificationProvider.tsx
+│   │   ├── icons/HotelIcon.tsx
+│   │   └── layout/
+│   │       ├── SiteFooter.tsx
+│   │       ├── SiteHeader.tsx
+│   │       ├── SiteHeader.module.css
+│   │       ├── MainMenu.tsx
+│   │       ├── MegaMenu.tsx
+│   │       ├── MegaMenu.module.css
+│   │       └── SiteLayout.tsx
+│   ├── hooks/useAppNotification.ts
 │   ├── lib/
 │   │   ├── apiClient.ts
 │   │   └── authSession.ts
 │   ├── services/currentUserService.ts
-│   └── types/api.ts
+│   ├── types/api.ts
+│   └── types/hotelIcons.ts
 └── styles/tokens.css            # Design tokens
 
 ARCHITECTURE.md                  # Quy tắc kiến trúc và checklist feature
@@ -142,8 +152,8 @@ tsconfig.json
 - Dự án vẫn export tĩnh; route groups `(site)` và `(auth)` cung cấp layout riêng mà không làm đổi URL.
 - Feature `auth` dùng API đăng nhập Identity và đăng ký Customer kèm hồ sơ khách (họ tên, quốc tịch, điện thoại, ngày sinh); access token chỉ được lưu trong session của tab hiện tại.
 - Feature `admin` xác minh vai trò qua `GET /api/Users/me`; frontend role check chỉ điều khiển giao diện, API quản trị vẫn phải tự bảo vệ bằng authorization.
-- Admin hiện quản lý phòng, hạng phòng, tiện nghi, đặt phòng và tài khoản lễ tân theo các API backend đã có. Đặt phòng tại quầy bắt đầu ở trạng thái chờ xác nhận; nhân viên xác nhận và xếp phòng bằng các thao tác hiện có. Không hiển thị thao tác khóa/xóa nhân viên vì backend chưa hỗ trợ.
-- Menu quản trị dùng Ant Design `Menu` dạng inline trong sidebar, có nhóm chức năng; `AntdRegistry` được bọc ở root layout để SSR styles hoạt động với App Router.
+- Admin hiện quản lý phòng, hạng phòng, tiện nghi, đặt phòng, lịch giá theo mùa và tài khoản lễ tân qua API. Lịch giá được lưu thành bản nháp theo năm và chỉ thay lịch đang áp dụng sau khi quản trị viên kích hoạt; đặt phòng lưu lại giá từng đêm để giữ nguyên lịch sử và hiển thị bảng phân tích giá. Đặt phòng tại quầy bắt đầu ở trạng thái chờ xác nhận; nhân viên xác nhận và xếp phòng bằng các thao tác hiện có. Không hiển thị thao tác khóa/xóa nhân viên vì backend chưa hỗ trợ.
+- Menu quản trị dùng Ant Design `Menu` dạng inline trong sidebar, có nhóm chức năng; `AntdRegistry` được bọc ở root layout để SSR styles hoạt động với App Router. Thông báo thao tác dùng `useAppNotification` và `NotificationProvider` chung để thống nhất vị trí, thời lượng và giao diện; cảnh báo cần lưu lại trong ngữ cảnh form vẫn hiển thị inline.
 - Danh sách phòng đọc public room types từ `GET /api/RoomTypes`; route chi tiết vẫn dùng dữ liệu tĩnh để giữ static export.
 - Nội dung, SEO, menu và liên hệ đặt trong `config/` hoặc `data/`, không hardcode trong JSX.
 - Màu, font và spacing dùng token trong `styles/tokens.css`; component mới ưu tiên utility Tailwind.

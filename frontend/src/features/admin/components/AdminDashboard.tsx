@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Alert, Badge, Button, Empty, Space, Spin, Tag } from "antd";
+import { Badge, Button, Empty, Space, Spin, Tag } from "antd";
 import { ReloadOutlined } from "@ant-design/icons";
 import useBookingCreation from "../hooks/useBookingCreation";
 import useRoomsManagement from "../hooks/useRoomsManagement";
@@ -9,7 +9,7 @@ import { roomStatuses, roomStatusIconColors, roomStatusLabels } from "../roomSta
 import type { ManagedRoom, RoomInput } from "../types";
 import CreateBookingDrawer from "./CreateBookingDrawer";
 import RoomDetailsDrawer from "./RoomDetailsDrawer";
-import RoomEditorModal from "./RoomEditorModal";
+import RoomEditorDrawer from "./RoomEditorDrawer";
 import RoomOverviewTile from "./RoomOverviewTile";
 import styles from "./AdminDashboard.module.css";
 
@@ -20,14 +20,13 @@ export default function AdminDashboard() {
     isLoading,
     isSaving,
     errorMessage,
-    successMessage,
     retry,
     updateRoom,
   } = useRoomsManagement();
   const {
     isSaving: isBookingSaving,
     errorMessage: bookingErrorMessage,
-    successMessage: bookingSuccessMessage,
+    priceChangeQuote,
     clearMessages: clearBookingMessages,
     searchRoomAvailability,
     createBooking,
@@ -67,20 +66,11 @@ export default function AdminDashboard() {
   return (
     <section className={styles.roomOverview} aria-label="Sơ đồ phòng theo tầng">
       <header className={styles.overviewHeader}>
-        <div>
-          <h2>Tình trạng phòng</h2>
-          <p>Chọn một phòng để xem thông tin chi tiết.</p>
-        </div>
+        <h2>Tình trạng phòng</h2>
         <Button icon={<ReloadOutlined />} onClick={retry} loading={isLoading}>
           Tải lại
         </Button>
       </header>
-
-      {errorMessage ? <Alert type="error" showIcon title={errorMessage} /> : null}
-      {successMessage ? <Alert type="success" showIcon title={successMessage} /> : null}
-      {bookingSuccessMessage ? (
-        <Alert type="success" showIcon title={bookingSuccessMessage} />
-      ) : null}
 
       <Space wrap size={[20, 10]} className={styles.roomSummary} aria-label="Tổng hợp trạng thái phòng">
         <Badge
@@ -149,7 +139,7 @@ export default function AdminDashboard() {
         onClose={() => setSelectedRoom(null)}
         onEdit={setEditingRoom}
       />
-      <RoomEditorModal
+      <RoomEditorDrawer
         open={editingRoom !== null}
         room={editingRoom}
         roomTypes={roomTypes}
@@ -163,6 +153,7 @@ export default function AdminDashboard() {
         initialRoomNumber={bookingRoom?.roomNumber}
         isSaving={isBookingSaving}
         errorMessage={bookingErrorMessage}
+        priceChangeQuote={priceChangeQuote}
         onCancel={() => setBookingRoom(null)}
         onSearchAvailability={searchRoomAvailability}
         onCreateBooking={createBooking}

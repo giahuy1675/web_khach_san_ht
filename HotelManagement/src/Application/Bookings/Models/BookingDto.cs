@@ -1,5 +1,7 @@
 using HotelManagement.Domain.Entities;
 using HotelManagement.Domain.Enums;
+using HotelManagement.Application.Bookings;
+using HotelManagement.Application.RoomRatePlans.Models;
 
 namespace HotelManagement.Application.Bookings.Models;
 
@@ -11,7 +13,9 @@ public sealed record BookingRoomDto(
     int? RoomId,
     string? RoomNumber,
     decimal PricePerNight,
-    int Nights);
+    int Nights,
+    IReadOnlyList<NightlyRateDto> NightlyRates,
+    IReadOnlyList<PriceBreakdownDto> PriceBreakdown);
 
 /// <summary>Represents a booking visible to its customer or hotel staff.</summary>
 public sealed record BookingDto(
@@ -54,14 +58,41 @@ public sealed record BookingDto(
         booking.TotalAmount,
         booking.PaidAmount,
         booking.SpecialRequests,
-        booking.BookingRooms.Select(room => new BookingRoomDto(
+        booking.BookingRooms
+            .Select(ToBookingRoomDto)
+            .ToList());
+
+    private static BookingRoomDto ToBookingRoomDto(BookingRoom room)
+    {
+        var nightlyRates = room.NightlyRates
+            .OrderBy(rate => rate.StayDate)
+            .Select(rate => new NightlyRateDto(
+                rate.StayDate,
+                rate.SeasonName,
+                rate.PricePerNight))
+            .ToList();
+        IReadOnlyList<PriceBreakdownDto> priceBreakdown = nightlyRates.Count == 0
+            ? new[]
+            {
+                new PriceBreakdownDto(
+                    "Giá cơ bản",
+                    room.Nights,
+                    room.PricePerNight,
+                    room.PricePerNight * room.Nights)
+            }
+            : SeasonalRoomPricing.BuildPriceBreakdown(nightlyRates);
+
+        return new BookingRoomDto(
             room.Id,
             room.RoomTypeId,
             room.RoomType.Name,
             room.RoomId,
             room.Room?.RoomNumber,
             room.PricePerNight,
-            room.Nights)).ToList());
+            room.Nights,
+            nightlyRates,
+            priceBreakdown);
+    }
 }
 
 /// <summary>Represents one page of bookings returned to hotel staff.</summary>
@@ -85,4 +116,7 @@ public sealed record RoomAvailabilityDto(
     int MaxChildren,
     int MaxOccupancy,
     bool AllowsPets,
-    int AvailableRooms);
+    int AvailableRooms,
+    int Nights,
+    decimal TotalPrice,
+    IReadOnlyList<PriceBreakdownDto> PriceBreakdown);

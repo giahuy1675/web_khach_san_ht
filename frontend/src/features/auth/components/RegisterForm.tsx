@@ -4,6 +4,7 @@ import { useState, type FormEvent } from "react";
 import Link from "next/link";
 import { authContent } from "@/config/auth";
 import { ApiError } from "@/shared/lib/apiClient";
+import useAppNotification from "@/shared/hooks/useAppNotification";
 import { getAuthErrorMessage, registerCustomer } from "../services/authService";
 import RegistrationProfileFields, { type RegistrationProfileValues } from "./RegistrationProfileFields";
 import styles from "./AuthForm.module.css";
@@ -24,6 +25,7 @@ function getTodayDateValue(): string {
 }
 
 export default function RegisterForm() {
+  const notification = useAppNotification();
   const [profile, setProfile] = useState(initialProfile);
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -72,9 +74,11 @@ export default function RegisterForm() {
       });
       setIsRegistered(true);
     } catch (error) {
-      setErrorMessage(error instanceof ApiError
-        ? getAuthErrorMessage(error, "register")
-        : authContent.genericError);
+      notification.error(
+        error instanceof ApiError
+          ? getAuthErrorMessage(error, "register")
+          : authContent.genericError,
+      );
     } finally {
       setIsSubmitting(false);
     }

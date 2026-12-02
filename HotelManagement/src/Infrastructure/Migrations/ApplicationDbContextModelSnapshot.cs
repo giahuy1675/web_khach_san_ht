@@ -49,6 +49,54 @@ namespace HotelManagement.Infrastructure.Migrations
                     b.ToTable("Amenities");
                 });
 
+            modelBuilder.Entity("HotelManagement.Domain.Entities.AnnualRatePlan", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTimeOffset>("Created")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset>("LastModified")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("LastModifiedBy")
+                        .HasColumnType("text");
+
+                    b.Property<DateTimeOffset?>("PublishedAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<int>("Status")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("Year")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Year", "Version")
+                        .IsUnique();
+
+                    b.HasIndex(new[] { "Year" }, "IX_AnnualRatePlans_Year_Draft")
+                        .IsUnique()
+                        .HasFilter("\"Status\" = 0");
+
+                    b.HasIndex(new[] { "Year" }, "IX_AnnualRatePlans_Year_Published")
+                        .IsUnique()
+                        .HasFilter("\"Status\" = 1");
+
+                    b.ToTable("AnnualRatePlans");
+                });
+
             modelBuilder.Entity("HotelManagement.Domain.Entities.Booking", b =>
                 {
                     b.Property<int>("Id")
@@ -169,6 +217,37 @@ namespace HotelManagement.Infrastructure.Migrations
                     b.HasIndex("RoomTypeId");
 
                     b.ToTable("BookingRooms");
+                });
+
+            modelBuilder.Entity("HotelManagement.Domain.Entities.BookingRoomNightlyRate", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("BookingRoomId")
+                        .HasColumnType("integer");
+
+                    b.Property<decimal>("PricePerNight")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<string>("SeasonName")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<DateOnly>("StayDate")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BookingRoomId", "StayDate")
+                        .IsUnique();
+
+                    b.ToTable("BookingRoomNightlyRates");
                 });
 
             modelBuilder.Entity("HotelManagement.Domain.Entities.DiscountCode", b =>
@@ -429,6 +508,29 @@ namespace HotelManagement.Infrastructure.Migrations
                     b.ToTable("RoomImages");
                 });
 
+            modelBuilder.Entity("HotelManagement.Domain.Entities.RoomRateSeason", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<int>("AnnualRatePlanId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AnnualRatePlanId");
+
+                    b.ToTable("RoomRateSeasons");
+                });
+
             modelBuilder.Entity("HotelManagement.Domain.Entities.RoomType", b =>
                 {
                     b.Property<int>("Id")
@@ -517,6 +619,58 @@ namespace HotelManagement.Infrastructure.Migrations
                     b.HasIndex("AmenityId");
 
                     b.ToTable("RoomTypeAmenities");
+                });
+
+            modelBuilder.Entity("HotelManagement.Domain.Entities.SeasonDateRange", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateOnly>("EndDate")
+                        .HasColumnType("date");
+
+                    b.Property<int>("RoomRateSeasonId")
+                        .HasColumnType("integer");
+
+                    b.Property<DateOnly>("StartDate")
+                        .HasColumnType("date");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RoomRateSeasonId", "StartDate");
+
+                    b.ToTable("SeasonDateRanges");
+                });
+
+            modelBuilder.Entity("HotelManagement.Domain.Entities.SeasonRoomTypeRate", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<decimal>("PricePerNight")
+                        .HasPrecision(18, 2)
+                        .HasColumnType("numeric(18,2)");
+
+                    b.Property<int>("RoomRateSeasonId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("RoomTypeId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RoomTypeId");
+
+                    b.HasIndex("RoomRateSeasonId", "RoomTypeId")
+                        .IsUnique();
+
+                    b.ToTable("SeasonRoomTypeRates");
                 });
 
             modelBuilder.Entity("HotelManagement.Domain.Entities.TodoItem", b =>
@@ -833,6 +987,17 @@ namespace HotelManagement.Infrastructure.Migrations
                     b.Navigation("RoomType");
                 });
 
+            modelBuilder.Entity("HotelManagement.Domain.Entities.BookingRoomNightlyRate", b =>
+                {
+                    b.HasOne("HotelManagement.Domain.Entities.BookingRoom", "BookingRoom")
+                        .WithMany("NightlyRates")
+                        .HasForeignKey("BookingRoomId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("BookingRoom");
+                });
+
             modelBuilder.Entity("HotelManagement.Domain.Entities.Payment", b =>
                 {
                     b.HasOne("HotelManagement.Domain.Entities.Booking", "Booking")
@@ -866,6 +1031,17 @@ namespace HotelManagement.Infrastructure.Migrations
                     b.Navigation("RoomType");
                 });
 
+            modelBuilder.Entity("HotelManagement.Domain.Entities.RoomRateSeason", b =>
+                {
+                    b.HasOne("HotelManagement.Domain.Entities.AnnualRatePlan", "AnnualRatePlan")
+                        .WithMany("Seasons")
+                        .HasForeignKey("AnnualRatePlanId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("AnnualRatePlan");
+                });
+
             modelBuilder.Entity("HotelManagement.Domain.Entities.RoomTypeAmenity", b =>
                 {
                     b.HasOne("HotelManagement.Domain.Entities.Amenity", "Amenity")
@@ -881,6 +1057,36 @@ namespace HotelManagement.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("Amenity");
+
+                    b.Navigation("RoomType");
+                });
+
+            modelBuilder.Entity("HotelManagement.Domain.Entities.SeasonDateRange", b =>
+                {
+                    b.HasOne("HotelManagement.Domain.Entities.RoomRateSeason", "RoomRateSeason")
+                        .WithMany("DateRanges")
+                        .HasForeignKey("RoomRateSeasonId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("RoomRateSeason");
+                });
+
+            modelBuilder.Entity("HotelManagement.Domain.Entities.SeasonRoomTypeRate", b =>
+                {
+                    b.HasOne("HotelManagement.Domain.Entities.RoomRateSeason", "RoomRateSeason")
+                        .WithMany("RoomTypeRates")
+                        .HasForeignKey("RoomRateSeasonId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("HotelManagement.Domain.Entities.RoomType", "RoomType")
+                        .WithMany()
+                        .HasForeignKey("RoomTypeId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.Navigation("RoomRateSeason");
 
                     b.Navigation("RoomType");
                 });
@@ -975,11 +1181,21 @@ namespace HotelManagement.Infrastructure.Migrations
                     b.Navigation("RoomTypes");
                 });
 
+            modelBuilder.Entity("HotelManagement.Domain.Entities.AnnualRatePlan", b =>
+                {
+                    b.Navigation("Seasons");
+                });
+
             modelBuilder.Entity("HotelManagement.Domain.Entities.Booking", b =>
                 {
                     b.Navigation("BookingRooms");
 
                     b.Navigation("Payments");
+                });
+
+            modelBuilder.Entity("HotelManagement.Domain.Entities.BookingRoom", b =>
+                {
+                    b.Navigation("NightlyRates");
                 });
 
             modelBuilder.Entity("HotelManagement.Domain.Entities.DiscountCode", b =>
@@ -995,6 +1211,13 @@ namespace HotelManagement.Infrastructure.Migrations
             modelBuilder.Entity("HotelManagement.Domain.Entities.Room", b =>
                 {
                     b.Navigation("BookingRooms");
+                });
+
+            modelBuilder.Entity("HotelManagement.Domain.Entities.RoomRateSeason", b =>
+                {
+                    b.Navigation("DateRanges");
+
+                    b.Navigation("RoomTypeRates");
                 });
 
             modelBuilder.Entity("HotelManagement.Domain.Entities.RoomType", b =>

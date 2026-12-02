@@ -1,13 +1,12 @@
 "use client";
 
 import { useEffect } from "react";
-import { Alert, Form, Input, Modal } from "antd";
+import { Form, Input, Modal } from "antd";
 import type { CreateStaffInput } from "../types";
 
 type StaffEditorModalProps = {
   open: boolean;
   isSaving: boolean;
-  errorMessage: string;
   onCancel: () => void;
   onSubmit: (input: CreateStaffInput) => Promise<boolean>;
 };
@@ -15,7 +14,6 @@ type StaffEditorModalProps = {
 export default function StaffEditorModal({
   open,
   isSaving,
-  errorMessage,
   onCancel,
   onSubmit,
 }: StaffEditorModalProps) {
@@ -40,7 +38,6 @@ export default function StaffEditorModal({
       okButtonProps={{ loading: isSaving }}
       destroyOnHidden
     >
-      {errorMessage ? <Alert type="error" showIcon title={errorMessage} style={{ marginBottom: 16 }} /> : null}
       <Form form={form} layout="vertical" onFinish={submit}>
         <Form.Item
           label="Email đăng nhập"

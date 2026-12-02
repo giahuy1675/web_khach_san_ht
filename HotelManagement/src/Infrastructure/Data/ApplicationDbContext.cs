@@ -33,6 +33,16 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<BookingRoom> BookingRooms => Set<BookingRoom>();
 
+    public DbSet<AnnualRatePlan> AnnualRatePlans => Set<AnnualRatePlan>();
+
+    public DbSet<RoomRateSeason> RoomRateSeasons => Set<RoomRateSeason>();
+
+    public DbSet<SeasonDateRange> SeasonDateRanges => Set<SeasonDateRange>();
+
+    public DbSet<SeasonRoomTypeRate> SeasonRoomTypeRates => Set<SeasonRoomTypeRate>();
+
+    public DbSet<BookingRoomNightlyRate> BookingRoomNightlyRates => Set<BookingRoomNightlyRate>();
+
     public DbSet<Payment> Payments => Set<Payment>();
 
     protected override void OnModelCreating(ModelBuilder builder)

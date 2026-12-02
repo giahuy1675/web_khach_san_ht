@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { ApiError } from "@/shared/lib/apiClient";
 import { clearAuthSession, getAuthSessionToken } from "@/shared/lib/authSession";
+import useAppNotification from "@/shared/hooks/useAppNotification";
 import { getAmenities } from "../services/amenitiesService";
 import {
   createRoomType as createRoomTypeRequest,
@@ -21,13 +22,12 @@ import type {
 
 export default function useRoomTypesManagement() {
   const router = useRouter();
+  const notification = useAppNotification();
   const [roomTypes, setRoomTypes] = useState<ManagedRoomType[]>([]);
   const [amenities, setAmenities] = useState<ManagedAmenity[]>([]);
   const [includeInactive, setIncludeInactive] = useState(true);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
-  const [errorMessage, setErrorMessage] = useState("");
-  const [successMessage, setSuccessMessage] = useState("");
   const [retryKey, setRetryKey] = useState(0);
 
   useEffect(() => {
@@ -35,7 +35,6 @@ export default function useRoomTypesManagement() {
 
     async function loadRoomTypes() {
       setIsLoading(true);
-      setErrorMessage("");
       const token = getAuthSessionToken();
 
       if (!token) {
@@ -66,7 +65,7 @@ export default function useRoomTypesManagement() {
           return;
         }
 
-        setErrorMessage(
+        notification.error(
           error instanceof ApiError
             ? error.message
             : "Không thể tải danh sách hạng phòng.",
@@ -80,49 +79,97 @@ export default function useRoomTypesManagement() {
     return () => {
       isCurrent = false;
     };
-  }, [includeInactive, retryKey, router]);
+  }, [includeInactive, notification, retryKey, router]);
 
-  async function runMutation(
-    action: (token: string) => Promise<unknown>,
+  async function runMutationResult<T>(
+    action: (token: string) => Promise<T>,
     message: string,
-  ): Promise<boolean> {
+  ): Promise<T | null> {
     const token = getAuthSessionToken();
     if (!token) {
       router.replace("/dang-nhap");
-      return false;
+      return null;
     }
 
     setIsSaving(true);
-    setErrorMessage("");
-    setSuccessMessage("");
     try {
-      await action(token);
-      setSuccessMessage(message);
+      const result = await action(token);
+      notification.success(message);
       setRetryKey((current) => current + 1);
-      return true;
+      return result;
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
         clearAuthSession();
         router.replace("/dang-nhap");
-        return false;
+        return null;
       }
 
       if (error instanceof ApiError && error.status === 403) {
         router.replace("/");
-        return false;
+        return null;
       }
 
-      setErrorMessage(
+      notification.error(
         error instanceof ApiError && error.status === 409
           ? "Không thể thực hiện do dữ liệu đang được sử dụng hoặc bị trùng."
           : error instanceof ApiError
             ? error.message
             : "Không thể lưu thay đổi hạng phòng.",
       );
-      return false;
+      return null;
     } finally {
       setIsSaving(false);
     }
+  }
+
+  async function runMutation(
+    action: (token: string) => Promise<unknown>,
+    message: string,
+  ): Promise<boolean> {
+    const result = await runMutationResult(async (token) => {
+      await action(token);
+      return true;
+    }, message);
+    return result ?? false;
+  }
+
+  async function saveRoomTypeAndAmenities(
+    roomTypeId: number | null,
+    input: RoomTypeUpdateInput,
+    amenityIds: number[],
+  ): Promise<{ success: boolean; roomType: ManagedRoomType | null }> {
+    let savedRoomType: ManagedRoomType | null = null;
+    const result = await runMutationResult(async (token) => {
+      const createInput: RoomTypeInput = {
+        code: input.code,
+        name: input.name,
+        description: input.description,
+        basePricePerNight: input.basePricePerNight,
+        areaSqm: input.areaSqm,
+        bedType: input.bedType,
+        viewType: input.viewType,
+        maxAdults: input.maxAdults,
+        maxChildren: input.maxChildren,
+        maxOccupancy: input.maxOccupancy,
+        allowsPets: input.allowsPets,
+      };
+      const roomType = roomTypeId === null
+        ? await createRoomTypeRequest(token, createInput)
+        : await updateRoomTypeRequest(token, roomTypeId, input);
+
+      savedRoomType = roomType;
+      await setRoomTypeAmenitiesRequest(token, roomType.id, amenityIds);
+      return roomType;
+    }, roomTypeId === null ? "Đã tạo hạng phòng và tiện nghi." : "Đã cập nhật hạng phòng và tiện nghi.");
+
+    if (!result && savedRoomType) {
+      setRetryKey((current) => current + 1);
+    }
+
+    return {
+      success: result !== null,
+      roomType: result ?? savedRoomType,
+    };
   }
 
   return {
@@ -132,28 +179,12 @@ export default function useRoomTypesManagement() {
     setIncludeInactive,
     isLoading,
     isSaving,
-    errorMessage,
-    successMessage,
     retry: () => setRetryKey((current) => current + 1),
-    createRoomType: (input: RoomTypeInput) =>
-      runMutation(
-        (token) => createRoomTypeRequest(token, input),
-        "Đã tạo hạng phòng.",
-      ),
-    updateRoomType: (id: number, input: RoomTypeUpdateInput) =>
-      runMutation(
-        (token) => updateRoomTypeRequest(token, id, input),
-        "Đã cập nhật hạng phòng.",
-      ),
+    saveRoomTypeAndAmenities,
     deactivateRoomType: (id: number) =>
       runMutation(
         (token) => deactivateRoomTypeRequest(token, id),
         "Đã ngừng kinh doanh hạng phòng.",
-      ),
-    setRoomTypeAmenities: (id: number, amenityIds: number[]) =>
-      runMutation(
-        (token) => setRoomTypeAmenitiesRequest(token, id, amenityIds),
-        "Đã cập nhật tiện nghi của hạng phòng.",
       ),
   };
 }

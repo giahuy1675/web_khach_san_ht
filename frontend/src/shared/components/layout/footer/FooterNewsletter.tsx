@@ -1,16 +1,17 @@
 "use client";
 
-import { useState, type FormEvent } from "react";
+import type { FormEvent } from "react";
 import { footerContent } from "@/config/footer";
+import useAppNotification from "@/shared/hooks/useAppNotification";
 import styles from "./FooterNewsletter.module.css";
 
 export default function FooterNewsletter() {
   const { title, placeholder, submitLabel, successMessage } = footerContent.newsletter;
-  const [isSubmitted, setIsSubmitted] = useState(false);
+  const notification = useAppNotification();
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    setIsSubmitted(true);
+    notification.success(successMessage);
   };
 
   return (
@@ -26,7 +27,6 @@ export default function FooterNewsletter() {
           placeholder={placeholder}
           autoComplete="email"
           required
-          onChange={() => setIsSubmitted(false)}
         />
         <button type="submit" aria-label={submitLabel}>
           <svg viewBox="0 0 30 12" aria-hidden="true">
@@ -34,11 +34,6 @@ export default function FooterNewsletter() {
           </svg>
         </button>
       </div>
-      {isSubmitted && (
-        <p className={styles.success} role="status">
-          {successMessage}
-        </p>
-      )}
     </form>
   );
 }

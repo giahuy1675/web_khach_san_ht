@@ -3,7 +3,10 @@ import type {
   BookingStatus,
   AvailableRoomType,
   CreateBookingInput,
+  NightlyRate,
+  PriceBreakdown,
   ManagedBooking,
+  ManagedBookingRoom,
   ManagedRoom,
   RoomAvailabilitySearch,
   StaffBookingsPage,
@@ -19,8 +22,49 @@ const bookingStatuses = new Set<string>([
   "Cancelled",
 ]);
 
-type BookingResponse = Omit<ManagedBooking, "checkedInAt" | "checkedOutAt"> &
-  Partial<Pick<ManagedBooking, "checkedInAt" | "checkedOutAt">>;
+type BookingRoomResponse = Omit<ManagedBookingRoom, "nightlyRates" | "priceBreakdown"> &
+  Partial<Pick<ManagedBookingRoom, "nightlyRates" | "priceBreakdown">>;
+
+type BookingResponse = Omit<ManagedBooking, "checkedInAt" | "checkedOutAt" | "rooms"> &
+  Partial<Pick<ManagedBooking, "checkedInAt" | "checkedOutAt">> & {
+    rooms: BookingRoomResponse[];
+  };
+
+type AvailableRoomTypeResponse = Omit<
+  AvailableRoomType,
+  "nights" | "totalPrice" | "priceBreakdown"
+> & Partial<Pick<AvailableRoomType, "nights" | "totalPrice" | "priceBreakdown">>;
+
+function isPriceBreakdown(value: unknown): value is PriceBreakdown {
+  if (typeof value !== "object" || value === null) return false;
+
+  const breakdown = value as Record<string, unknown>;
+  return (
+    typeof breakdown.seasonName === "string"
+    && typeof breakdown.nights === "number"
+    && Number.isInteger(breakdown.nights)
+    && breakdown.nights > 0
+    && typeof breakdown.pricePerNight === "number"
+    && Number.isFinite(breakdown.pricePerNight)
+    && breakdown.pricePerNight >= 0
+    && typeof breakdown.totalPrice === "number"
+    && Number.isFinite(breakdown.totalPrice)
+    && breakdown.totalPrice >= 0
+  );
+}
+
+function isNightlyRate(value: unknown): value is NightlyRate {
+  if (typeof value !== "object" || value === null) return false;
+
+  const rate = value as Record<string, unknown>;
+  return (
+    typeof rate.stayDate === "string"
+    && typeof rate.seasonName === "string"
+    && typeof rate.pricePerNight === "number"
+    && Number.isFinite(rate.pricePerNight)
+    && rate.pricePerNight >= 0
+  );
+}
 
 function isManagedBookingRoom(value: unknown): boolean {
   if (typeof value !== "object" || value === null) return false;
@@ -34,6 +78,10 @@ function isManagedBookingRoom(value: unknown): boolean {
     && (typeof room.roomNumber === "string" || room.roomNumber === null)
     && typeof room.pricePerNight === "number"
     && typeof room.nights === "number"
+    && (room.nightlyRates === undefined
+      || (Array.isArray(room.nightlyRates) && room.nightlyRates.every(isNightlyRate)))
+    && (room.priceBreakdown === undefined
+      || (Array.isArray(room.priceBreakdown) && room.priceBreakdown.every(isPriceBreakdown)))
   );
 }
 
@@ -71,6 +119,11 @@ function normalizeBooking(booking: BookingResponse): ManagedBooking {
     ...booking,
     checkedInAt: booking.checkedInAt ?? null,
     checkedOutAt: booking.checkedOutAt ?? null,
+    rooms: booking.rooms.map((room) => ({
+      ...room,
+      nightlyRates: room.nightlyRates ?? [],
+      priceBreakdown: room.priceBreakdown ?? [],
+    })),
   };
 }
 
@@ -78,7 +131,7 @@ function isNonNegativeInteger(value: unknown): value is number {
   return typeof value === "number" && Number.isInteger(value) && value >= 0;
 }
 
-function isAvailableRoomType(value: unknown): value is AvailableRoomType {
+function isAvailableRoomType(value: unknown): value is AvailableRoomTypeResponse {
   if (typeof value !== "object" || value === null) return false;
 
   const roomType = value as Record<string, unknown>;
@@ -86,10 +139,60 @@ function isAvailableRoomType(value: unknown): value is AvailableRoomType {
     typeof roomType.roomTypeId === "number"
     && typeof roomType.name === "string"
     && typeof roomType.pricePerNight === "number"
+    && Number.isFinite(roomType.pricePerNight)
     && typeof roomType.availableRooms === "number"
     && Number.isInteger(roomType.availableRooms)
     && roomType.availableRooms > 0
+    && (roomType.nights === undefined
+      || (typeof roomType.nights === "number"
+        && Number.isInteger(roomType.nights)
+        && roomType.nights > 0))
+    && (roomType.totalPrice === undefined
+      || (typeof roomType.totalPrice === "number"
+        && Number.isFinite(roomType.totalPrice)
+        && roomType.totalPrice >= 0))
+    && (roomType.priceBreakdown === undefined
+      || (Array.isArray(roomType.priceBreakdown)
+        && roomType.priceBreakdown.every(isPriceBreakdown)))
   );
+}
+
+function getNights(checkInDate: string, checkOutDate: string): number {
+  const toUtcDay = (date: string) => {
+    const [year, month, day] = date.split("-").map(Number);
+    return Date.UTC(year, month - 1, day) / 86_400_000;
+  };
+  return Math.max(1, toUtcDay(checkOutDate) - toUtcDay(checkInDate));
+}
+
+function normalizeAvailableRoomType(
+  roomType: AvailableRoomTypeResponse,
+  defaultNights: number,
+): AvailableRoomType {
+  const nights = roomType.nights ?? defaultNights;
+  const totalPrice = roomType.totalPrice ?? roomType.pricePerNight * nights;
+  return {
+    ...roomType,
+    nights,
+    totalPrice,
+    priceBreakdown: roomType.priceBreakdown ?? [
+      {
+        seasonName: "Giá cơ bản",
+        nights,
+        pricePerNight: roomType.pricePerNight,
+        totalPrice,
+      },
+    ],
+  };
+}
+
+export function getPriceChangeQuote(error: ApiError): AvailableRoomType | null {
+  if (typeof error.payload !== "object" || error.payload === null) return null;
+
+  const currentQuote = (error.payload as Record<string, unknown>).currentQuote;
+  return isAvailableRoomType(currentQuote)
+    ? normalizeAvailableRoomType(currentQuote, currentQuote.nights ?? 1)
+    : null;
 }
 
 function matchesLegacyQuery(booking: ManagedBooking, query: StaffBookingsQuery): boolean {
@@ -180,7 +283,8 @@ export async function searchRoomAvailability(
     throw new ApiError("API trả về danh sách hạng phòng trống không đúng định dạng.", 502);
   }
 
-  return payload;
+  const nights = getNights(query.checkInDate, query.checkOutDate);
+  return payload.map((roomType) => normalizeAvailableRoomType(roomType, nights));
 }
 
 export async function createStaffBooking(

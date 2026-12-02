@@ -4,10 +4,37 @@ export class ApiError extends Error {
   constructor(
     message: string,
     public readonly status: number,
+    public readonly payload: unknown = null,
   ) {
     super(message);
     this.name = "ApiError";
   }
+}
+
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null;
+}
+
+export function getApiErrorMessage(error: ApiError): string {
+  if (!isRecord(error.payload)) return error.message;
+
+  if (typeof error.payload.detail === "string" && error.payload.detail.length > 0) {
+    return error.payload.detail;
+  }
+
+  const validationErrors = error.payload.errors;
+  if (isRecord(validationErrors)) {
+    const messages = Object.values(validationErrors)
+      .filter((value): value is string[] =>
+        Array.isArray(value) && value.every((item) => typeof item === "string"),
+      )
+      .flat();
+    if (messages.length > 0) return messages.join(" ");
+  }
+
+  return typeof error.payload.title === "string" && error.payload.title.length > 0
+    ? error.payload.title
+    : error.message;
 }
 
 function getApiUrl(path: string): URL {
@@ -54,9 +81,24 @@ export const apiClient = {
     }
 
     if (!response.ok) {
+      const errorText = await response.text();
+      let payload: unknown = null;
+      if (errorText.length > 0) {
+        try {
+          payload = JSON.parse(errorText) as unknown;
+        } catch (error) {
+          if (error instanceof SyntaxError) {
+            payload = errorText;
+          } else {
+            throw error;
+          }
+        }
+      }
+
       throw new ApiError(
         `Yêu cầu API thất bại (${response.status} ${response.statusText}).`,
         response.status,
+        payload,
       );
     }
 

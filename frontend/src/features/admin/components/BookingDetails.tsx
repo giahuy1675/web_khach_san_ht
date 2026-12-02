@@ -123,8 +123,18 @@ export default function BookingDetails({
                 <Tag color="geekblue">{room.roomTypeName}</Tag>
                 <span>
                   {room.roomNumber ? `Phòng ${room.roomNumber}` : "Chưa xếp phòng"} ·{" "}
-                  {currencyFormatter.format(room.pricePerNight)}/đêm · {room.nights} đêm
+                  {currencyFormatter.format(
+                    room.priceBreakdown.reduce((total, item) => total + item.totalPrice, 0),
+                  )} · {room.nights} đêm
                 </span>
+                <ul>
+                  {room.priceBreakdown.map((item) => (
+                    <li key={`${item.seasonName}:${item.pricePerNight}`}>
+                      {item.seasonName}: {item.nights} đêm ×{" "}
+                      {currencyFormatter.format(item.pricePerNight)}
+                    </li>
+                  ))}
+                </ul>
                 {booking.status === "Pending" || booking.status === "Confirmed" ? (
                   <Button
                     type="link"
