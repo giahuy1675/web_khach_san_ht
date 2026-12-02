@@ -47,6 +47,43 @@ public sealed class BookingUseCaseTests : TestBase
     }
 
     [Test]
+    public async Task ReceptionistCanCreatePendingBookingForWalkInGuest()
+    {
+        await TestApp.RunAsUserAsync(
+            "walk-in-receptionist@local",
+            "Receptionist123!",
+            [Roles.Receptionist]);
+        var roomType = await CreateRoomTypeWithRoomAsync();
+        var checkIn = DateOnly.FromDateTime(DateTime.Today.AddDays(10));
+
+        var booking = await TestApp.SendAsync(CreateBooking(roomType.Id, checkIn));
+        var storedBooking = await TestApp.FindAsync<Booking>(booking.Id);
+        var guest = await TestApp.FindAsync<Guest>(storedBooking!.GuestId);
+
+        booking.Status.ShouldBe(BookingStatus.Pending);
+        guest.ShouldNotBeNull();
+        guest!.UserId.ShouldBeNull();
+        guest.PhoneNumber.ShouldBe("+84901234567");
+    }
+
+    [Test]
+    public async Task AdministratorCanCreatePendingBookingForWalkInGuest()
+    {
+        await TestApp.RunAsAdministratorAsync();
+        var roomType = await CreateRoomTypeWithRoomAsync();
+        var checkIn = DateOnly.FromDateTime(DateTime.Today.AddDays(10));
+
+        var booking = await TestApp.SendAsync(CreateBooking(roomType.Id, checkIn));
+        var storedBooking = await TestApp.FindAsync<Booking>(booking.Id);
+        var guest = await TestApp.FindAsync<Guest>(storedBooking!.GuestId);
+
+        booking.Status.ShouldBe(BookingStatus.Pending);
+        guest.ShouldNotBeNull();
+        guest!.UserId.ShouldBeNull();
+        guest.PhoneNumber.ShouldBe("+84901234567");
+    }
+
+    [Test]
     public async Task CustomerCannotReadAnotherCustomersBooking()
     {
         await TestApp.RunAsUserAsync(

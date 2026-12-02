@@ -4,7 +4,7 @@ import { useMemo, useState } from "react";
 import { Alert, Button, Input, Select } from "antd";
 import { PlusOutlined, ReloadOutlined } from "@ant-design/icons";
 import useRoomsManagement from "../hooks/useRoomsManagement";
-import { roomStatuses, roomStatusLabels } from "../roomStatuses";
+import { roomStatuses, roomStatusIconColors, roomStatusLabels } from "../roomStatuses";
 import type { ManagedRoom, RoomInput, RoomStatus } from "../types";
 import RoomEditorModal from "./RoomEditorModal";
 import RoomsTable from "./RoomsTable";
@@ -89,10 +89,20 @@ export default function RoomsManagement() {
             allowClear
             aria-label="Lọc theo trạng thái"
             className={styles.filter}
+            classNames={{ popup: { root: styles.statusDropdown } }}
             placeholder="Tất cả trạng thái"
             options={roomStatuses.map((status) => ({
               value: status,
-              label: roomStatusLabels[status],
+              label: (
+                <span className={styles.statusOption}>
+                  <span
+                    aria-hidden="true"
+                    className={styles.statusDot}
+                    style={{ backgroundColor: roomStatusIconColors[status] }}
+                  />
+                  {roomStatusLabels[status]}
+                </span>
+              ),
             }))}
             value={statusFilter}
             onChange={(value) => setStatusFilter(value)}

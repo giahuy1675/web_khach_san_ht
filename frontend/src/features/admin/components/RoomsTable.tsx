@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Dropdown, Modal, Select, Space } from "antd";
 import type { MenuProps, TableProps } from "antd";
 import { DownOutlined } from "@ant-design/icons";
-import { roomStatuses, roomStatusLabels } from "../roomStatuses";
+import { roomStatuses, roomStatusIconColors, roomStatusLabels } from "../roomStatuses";
 import type { ManagedRoom, RoomStatus } from "../types";
 import AdminTable from "./AdminTable";
 import RoomDetailsDrawer from "./RoomDetailsDrawer";
@@ -31,7 +31,16 @@ export default function RoomsTable({
   const selectedRoom = rooms.find((room) => room.id === selectedRoomId) ?? null;
   const statusOptions = roomStatuses.map((status) => ({
     value: status,
-    label: roomStatusLabels[status],
+    label: (
+      <span className={styles.statusOption}>
+        <span
+          aria-hidden="true"
+          className={styles.statusDot}
+          style={{ backgroundColor: roomStatusIconColors[status] }}
+        />
+        {roomStatusLabels[status]}
+      </span>
+    ),
     disabled: status === "Occupied",
   }));
   const columns: TableProps<ManagedRoom>["columns"] = [
@@ -59,6 +68,7 @@ export default function RoomsTable({
         <Select<RoomStatus>
           aria-label={`Trạng thái phòng ${room.roomNumber}`}
           className={styles.statusSelect}
+          classNames={{ popup: { root: styles.statusDropdown } }}
           value={room.status}
           options={statusOptions}
           disabled={isSaving || room.status === "Occupied"}

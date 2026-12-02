@@ -113,6 +113,38 @@ export type ManagedBooking = {
   rooms: ManagedBookingRoom[];
 };
 
+export type RoomAvailabilitySearch = {
+  checkInDate: string;
+  checkOutDate: string;
+  adults: number;
+  children: number;
+  petsIncluded: boolean;
+};
+
+export type AvailableRoomType = {
+  roomTypeId: number;
+  name: string;
+  pricePerNight: number;
+  availableRooms: number;
+};
+
+export type CreateBookingInput = RoomAvailabilitySearch & {
+  roomTypeId: number;
+  guestFullName: string;
+  guestPhoneNumber: string;
+  guestEmail: string | null;
+  specialRequests: string | null;
+};
+
+export type CreateBookingFormValues = Omit<
+  CreateBookingInput,
+  "roomTypeId" | "guestEmail" | "specialRequests"
+> & {
+  roomTypeId?: number;
+  guestEmail?: string;
+  specialRequests?: string;
+};
+
 export type StaffBookingsQuery = {
   search?: string;
   status?: BookingStatus;

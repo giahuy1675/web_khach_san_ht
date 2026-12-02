@@ -1,19 +1,40 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import UseAnimations from "react-useanimations";
-import home from "react-useanimations/lib/home";
-import { Alert, Button, Empty, Spin, Tag } from "antd";
+import { Alert, Badge, Button, Empty, Space, Spin, Tag } from "antd";
 import { ReloadOutlined } from "@ant-design/icons";
-import useAdminRoomOverview from "../hooks/useAdminRoomOverview";
+import useBookingCreation from "../hooks/useBookingCreation";
+import useRoomsManagement from "../hooks/useRoomsManagement";
 import { roomStatuses, roomStatusIconColors, roomStatusLabels } from "../roomStatuses";
-import type { ManagedRoom } from "../types";
+import type { ManagedRoom, RoomInput } from "../types";
+import CreateBookingDrawer from "./CreateBookingDrawer";
 import RoomDetailsDrawer from "./RoomDetailsDrawer";
+import RoomEditorModal from "./RoomEditorModal";
+import RoomOverviewTile from "./RoomOverviewTile";
 import styles from "./AdminDashboard.module.css";
 
 export default function AdminDashboard() {
-  const { rooms, isLoading, errorMessage, retry } = useAdminRoomOverview();
+  const {
+    rooms,
+    roomTypes,
+    isLoading,
+    isSaving,
+    errorMessage,
+    successMessage,
+    retry,
+    updateRoom,
+  } = useRoomsManagement();
+  const {
+    isSaving: isBookingSaving,
+    errorMessage: bookingErrorMessage,
+    successMessage: bookingSuccessMessage,
+    clearMessages: clearBookingMessages,
+    searchRoomAvailability,
+    createBooking,
+  } = useBookingCreation();
   const [selectedRoom, setSelectedRoom] = useState<ManagedRoom | null>(null);
+  const [editingRoom, setEditingRoom] = useState<ManagedRoom | null>(null);
+  const [bookingRoom, setBookingRoom] = useState<ManagedRoom | null>(null);
   const roomsByFloor = useMemo(() => {
     const floors = new Map<number, ManagedRoom[]>();
     for (const room of rooms) {
@@ -36,6 +57,13 @@ export default function AdminDashboard() {
     count: rooms.filter((room) => room.status === status).length,
   }));
 
+  async function saveRoom(input: RoomInput): Promise<boolean> {
+    if (!editingRoom) return false;
+    const saved = await updateRoom(editingRoom.id, input);
+    if (saved) setEditingRoom(null);
+    return saved;
+  }
+
   return (
     <section className={styles.roomOverview} aria-label="Sơ đồ phòng theo tầng">
       <header className={styles.overviewHeader}>
@@ -49,25 +77,32 @@ export default function AdminDashboard() {
       </header>
 
       {errorMessage ? <Alert type="error" showIcon title={errorMessage} /> : null}
+      {successMessage ? <Alert type="success" showIcon title={successMessage} /> : null}
+      {bookingSuccessMessage ? (
+        <Alert type="success" showIcon title={bookingSuccessMessage} />
+      ) : null}
 
-      <div className={styles.roomSummary} aria-label="Tổng hợp trạng thái phòng">
-        <div className={styles.summaryCard}>
-          <span className={styles.summaryLabel}>Tổng số phòng</span>
-          <strong className={styles.summaryValue}>{rooms.length}</strong>
-        </div>
+      <Space wrap size={[20, 10]} className={styles.roomSummary} aria-label="Tổng hợp trạng thái phòng">
+        <Badge
+          color="#595959"
+          text={
+            <>
+              Tổng số phòng: <strong>{rooms.length}</strong>
+            </>
+          }
+        />
         {roomCounts.map(({ status, count }) => (
-          <div className={styles.summaryCard} key={status}>
-            <span className={styles.summaryLabel}>
-              <span
-                className={styles.statusDot}
-                style={{ backgroundColor: roomStatusIconColors[status] }}
-              />
-              {roomStatusLabels[status]}
-            </span>
-            <strong className={styles.summaryValue}>{count}</strong>
-          </div>
+          <Badge
+            key={status}
+            color={roomStatusIconColors[status]}
+            text={
+              <>
+                {roomStatusLabels[status]}: <strong>{count}</strong>
+              </>
+            }
+          />
         ))}
-      </div>
+      </Space>
 
       {isLoading ? (
         <div className={styles.overviewLoading} aria-live="polite">
@@ -92,26 +127,16 @@ export default function AdminDashboard() {
               </header>
               <div className={styles.roomGrid}>
                 {floorRooms.map((room) => (
-                  <button
-                    className={styles.roomTile}
+                  <RoomOverviewTile
                     key={room.id}
-                    type="button"
-                    aria-label={`Phòng ${room.roomNumber}, ${roomStatusLabels[room.status]}. Xem chi tiết`}
-                    style={{ borderTopColor: roomStatusIconColors[room.status] }}
-                    onClick={() => setSelectedRoom(room)}
-                  >
-                    <UseAnimations
-                      animation={home}
-                      interaction="hover"
-                      size={36}
-                      strokeColor={roomStatusIconColors[room.status]}
-                      fillColor={roomStatusIconColors[room.status]}
-                      aria-hidden="true"
-                    />
-                    <strong>{room.roomNumber}</strong>
-                    <span className={styles.roomType}>{room.roomTypeName}</span>
-                    <span className={styles.roomStatus}>{roomStatusLabels[room.status]}</span>
-                  </button>
+                    room={room}
+                    onSelect={setSelectedRoom}
+                    onBook={(selected) => {
+                      clearBookingMessages();
+                      setBookingRoom(selected);
+                    }}
+                    onEdit={setEditingRoom}
+                  />
                 ))}
               </div>
             </section>
@@ -122,6 +147,25 @@ export default function AdminDashboard() {
       <RoomDetailsDrawer
         room={selectedRoom}
         onClose={() => setSelectedRoom(null)}
+        onEdit={setEditingRoom}
+      />
+      <RoomEditorModal
+        open={editingRoom !== null}
+        room={editingRoom}
+        roomTypes={roomTypes}
+        isSaving={isSaving}
+        onCancel={() => setEditingRoom(null)}
+        onSubmit={saveRoom}
+      />
+      <CreateBookingDrawer
+        open={bookingRoom !== null}
+        initialRoomTypeId={bookingRoom?.roomTypeId}
+        initialRoomNumber={bookingRoom?.roomNumber}
+        isSaving={isBookingSaving}
+        errorMessage={bookingErrorMessage}
+        onCancel={() => setBookingRoom(null)}
+        onSearchAvailability={searchRoomAvailability}
+        onCreateBooking={createBooking}
       />
     </section>
   );

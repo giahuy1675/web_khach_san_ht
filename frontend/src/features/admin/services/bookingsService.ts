@@ -1,8 +1,11 @@
 import { ApiError, apiClient } from "@/shared/lib/apiClient";
 import type {
   BookingStatus,
+  AvailableRoomType,
+  CreateBookingInput,
   ManagedBooking,
   ManagedRoom,
+  RoomAvailabilitySearch,
   StaffBookingsPage,
   StaffBookingsQuery,
 } from "../types";
@@ -75,6 +78,20 @@ function isNonNegativeInteger(value: unknown): value is number {
   return typeof value === "number" && Number.isInteger(value) && value >= 0;
 }
 
+function isAvailableRoomType(value: unknown): value is AvailableRoomType {
+  if (typeof value !== "object" || value === null) return false;
+
+  const roomType = value as Record<string, unknown>;
+  return (
+    typeof roomType.roomTypeId === "number"
+    && typeof roomType.name === "string"
+    && typeof roomType.pricePerNight === "number"
+    && typeof roomType.availableRooms === "number"
+    && Number.isInteger(roomType.availableRooms)
+    && roomType.availableRooms > 0
+  );
+}
+
 function matchesLegacyQuery(booking: ManagedBooking, query: StaffBookingsQuery): boolean {
   const search = query.search?.trim().toLocaleLowerCase();
   return (
@@ -145,6 +162,42 @@ export async function getStaffBookings(
     pageSize: page.pageSize,
     isLegacyApi: false,
   };
+}
+
+export async function searchRoomAvailability(
+  query: RoomAvailabilitySearch,
+): Promise<AvailableRoomType[]> {
+  const params = new URLSearchParams({
+    checkInDate: query.checkInDate,
+    checkOutDate: query.checkOutDate,
+    adults: String(query.adults),
+    children: String(query.children),
+    petsIncluded: String(query.petsIncluded),
+  });
+  const payload = await apiClient.request(`api/Bookings/availability?${params.toString()}`);
+
+  if (!Array.isArray(payload) || !payload.every(isAvailableRoomType)) {
+    throw new ApiError("API trả về danh sách hạng phòng trống không đúng định dạng.", 502);
+  }
+
+  return payload;
+}
+
+export async function createStaffBooking(
+  token: string,
+  input: CreateBookingInput,
+): Promise<ManagedBooking> {
+  const payload = await apiClient.request("api/Bookings", {
+    method: "POST",
+    body: input,
+    token,
+  });
+
+  if (!isManagedBooking(payload)) {
+    throw new ApiError("API trả về đặt phòng mới không đúng định dạng.", 502);
+  }
+
+  return normalizeBooking(payload);
 }
 
 export async function getAssignableRooms(

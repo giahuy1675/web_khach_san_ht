@@ -70,7 +70,7 @@ public sealed class Bookings : IEndpointGroup
     }
 
     [EndpointSummary("Create a booking")]
-    [EndpointDescription("Creates a pending booking for the authenticated customer. One room can be booked per request. Phone numbers are normalized to E.164.")]
+    [EndpointDescription("Creates a pending booking for an authenticated customer, administrator, or receptionist. One room can be booked per request. Phone numbers are normalized to E.164.")]
     public static async Task<Created<BookingDto>> CreateBooking(
         CreateBookingRequest request,
         ISender sender,

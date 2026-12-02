@@ -67,6 +67,33 @@
   justify-content: center;
 }
 
+.statusOption {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.statusDot {
+  width: 9px;
+  height: 9px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+}
+
+.statusDropdown :global(.ant-select-item-option-selected:not(.ant-select-item-option-disabled)) {
+  background-color: #e6f4ff;
+  color: #1677ff;
+}
+
+.statusDropdown :global(.ant-select-item-option-active:not(.ant-select-item-option-disabled)) {
+  background-color: #f0f7ff;
+}
+
+.statusDropdown :global(.ant-select-item-option-selected:not(.ant-select-item-option-disabled).ant-select-item-option-active) {
+  background-color: #e6f4ff;
+  color: #1677ff;
+}
+
 .note {
   margin-top: -6px;
 }

@@ -2,13 +2,14 @@
 
 import { useState } from "react";
 import { Alert, Button } from "antd";
-import { ReloadOutlined } from "@ant-design/icons";
+import { PlusOutlined, ReloadOutlined } from "@ant-design/icons";
 import useBookingsManagement from "../hooks/useBookingsManagement";
 import useBookingFilters from "../hooks/useBookingFilters";
 import type { ManagedBooking, ManagedBookingRoom, ManagedRoom } from "../types";
 import BookingRoomAssignmentModal from "./BookingRoomAssignmentModal";
 import BookingsFilters from "./BookingsFilters";
 import BookingsTable from "./BookingsTable";
+import CreateBookingDrawer from "./CreateBookingDrawer";
 import styles from "./RoomTypesManagement.module.css";
 
 type AssignmentState = {
@@ -42,11 +43,14 @@ export default function BookingsManagement() {
     successMessage,
     retry,
     loadAssignableRooms,
+    searchRoomAvailability,
+    createBooking,
     changeBookingStatus,
     assignBookingRoom,
   } = useBookingsManagement(query);
   const [assignment, setAssignment] = useState<AssignmentState | null>(null);
   const [isLoadingRooms, setIsLoadingRooms] = useState(false);
+  const [isCreateBookingOpen, setIsCreateBookingOpen] = useState(false);
 
   async function openAssignment(booking: ManagedBooking, bookingRoom: ManagedBookingRoom) {
     setAssignment({ booking, bookingRoom, rooms: [] });
@@ -87,6 +91,13 @@ export default function BookingsManagement() {
             onClear={clearFilters}
           />
           <Button
+            type="primary"
+            icon={<PlusOutlined />}
+            onClick={() => setIsCreateBookingOpen(true)}
+          >
+            Tạo đặt phòng
+          </Button>
+          <Button
             icon={<ReloadOutlined />}
             onClick={retry}
             loading={isLoading}
@@ -124,6 +135,14 @@ export default function BookingsManagement() {
         errorMessage={errorMessage}
         onCancel={() => setAssignment(null)}
         onAssign={saveAssignment}
+      />
+      <CreateBookingDrawer
+        open={isCreateBookingOpen}
+        isSaving={isSaving}
+        errorMessage={errorMessage}
+        onCancel={() => setIsCreateBookingOpen(false)}
+        onSearchAvailability={searchRoomAvailability}
+        onCreateBooking={createBooking}
       />
     </div>
   );

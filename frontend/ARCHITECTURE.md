@@ -72,6 +72,7 @@ src/
 │   │   │   ├── useRoomTypesManagement.ts
 │   │   │   ├── useAmenitiesManagement.ts
 │   │   │   ├── useBookingsManagement.ts
+│   │   │   ├── useBookingCreation.ts
 │   │   │   └── useStaffManagement.ts
 │   │   ├── services/roomsService.ts
 │   │   ├── services/roomTypesService.ts
@@ -141,7 +142,7 @@ tsconfig.json
 - Dự án vẫn export tĩnh; route groups `(site)` và `(auth)` cung cấp layout riêng mà không làm đổi URL.
 - Feature `auth` dùng API đăng nhập Identity và đăng ký Customer kèm hồ sơ khách (họ tên, quốc tịch, điện thoại, ngày sinh); access token chỉ được lưu trong session của tab hiện tại.
 - Feature `admin` xác minh vai trò qua `GET /api/Users/me`; frontend role check chỉ điều khiển giao diện, API quản trị vẫn phải tự bảo vệ bằng authorization.
-- Admin hiện quản lý phòng, hạng phòng, tiện nghi, đặt phòng và tài khoản lễ tân theo các API backend đã có. Không hiển thị thao tác khóa/xóa nhân viên vì backend chưa hỗ trợ.
+- Admin hiện quản lý phòng, hạng phòng, tiện nghi, đặt phòng và tài khoản lễ tân theo các API backend đã có. Đặt phòng tại quầy bắt đầu ở trạng thái chờ xác nhận; nhân viên xác nhận và xếp phòng bằng các thao tác hiện có. Không hiển thị thao tác khóa/xóa nhân viên vì backend chưa hỗ trợ.
 - Menu quản trị dùng Ant Design `Menu` dạng inline trong sidebar, có nhóm chức năng; `AntdRegistry` được bọc ở root layout để SSR styles hoạt động với App Router.
 - Danh sách phòng đọc public room types từ `GET /api/RoomTypes`; route chi tiết vẫn dùng dữ liệu tĩnh để giữ static export.
 - Nội dung, SEO, menu và liên hệ đặt trong `config/` hoặc `data/`, không hardcode trong JSX.

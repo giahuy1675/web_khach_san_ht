@@ -18,12 +18,12 @@ export const roomStatusTagColors: Record<RoomStatus, string> = {
   Available: "success",
   Occupied: "error",
   Cleaning: "warning",
-  Maintenance: "default",
+  Maintenance: "#FF6F00",
 };
 
 export const roomStatusIconColors: Record<RoomStatus, string> = {
-  Available: "#389e0d",
-  Occupied: "#cf1322",
-  Cleaning: "#d48806",
-  Maintenance: "#595959",
+  Available: "#76FF03",
+  Occupied: "#D50000",
+  Cleaning: "#FFFF00",
+  Maintenance: "#FF6F00",
 };

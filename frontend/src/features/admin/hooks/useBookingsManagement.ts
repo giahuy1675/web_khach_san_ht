@@ -7,13 +7,17 @@ import { clearAuthSession, getAuthSessionToken } from "@/shared/lib/authSession"
 import {
   assignBookingRoom as assignBookingRoomRequest,
   changeBookingStatus as changeBookingStatusRequest,
+  createStaffBooking as createStaffBookingRequest,
   getAssignableRooms as getAssignableRoomsRequest,
   getStaffBookings,
+  searchRoomAvailability as searchRoomAvailabilityRequest,
 } from "../services/bookingsService";
 import type {
   BookingStatus,
+  CreateBookingInput,
   ManagedBooking,
   ManagedRoom,
+  RoomAvailabilitySearch,
   StaffBookingsQuery,
 } from "../types";
 
@@ -152,6 +156,13 @@ export default function useBookingsManagement(query: StaffBookingsQuery) {
     successMessage,
     retry: () => setRetryKey((current) => current + 1),
     loadAssignableRooms,
+    searchRoomAvailability: (search: RoomAvailabilitySearch) =>
+      searchRoomAvailabilityRequest(search),
+    createBooking: (input: CreateBookingInput) =>
+      runMutation(
+        (token) => createStaffBookingRequest(token, input),
+        "Đã tạo đặt phòng chờ xác nhận.",
+      ),
     changeBookingStatus: (id: number, status: BookingStatus) =>
       runMutation(
         (token) => changeBookingStatusRequest(token, id, status),

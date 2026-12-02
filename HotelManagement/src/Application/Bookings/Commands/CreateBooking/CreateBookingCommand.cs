@@ -11,7 +11,7 @@ using HotelManagement.Domain.Enums;
 
 namespace HotelManagement.Application.Bookings.Commands.CreateBooking;
 
-[Authorize(Roles = Roles.Customer)]
+[Authorize(Roles = $"{Roles.Customer},{Roles.Administrator},{Roles.Receptionist}")]
 public sealed record CreateBookingCommand(
     int RoomTypeId,
     DateOnly CheckInDate,
@@ -96,14 +96,17 @@ public sealed class CreateBookingCommandHandler(
             throw new BookingConflictException("The selected room type is no longer available for these dates.");
         }
 
-        var guest = await context.Guests
-            .FirstOrDefaultAsync(existingGuest => existingGuest.UserId == userId, cancellationToken);
+        var isCustomer = user.Roles?.Contains(Roles.Customer) == true;
+        var guest = isCustomer
+            ? await context.Guests
+                .FirstOrDefaultAsync(existingGuest => existingGuest.UserId == userId, cancellationToken)
+            : null;
 
         if (guest is null)
         {
             guest = new Guest
             {
-                UserId = userId,
+                UserId = isCustomer ? userId : null,
                 FullName = request.GuestFullName.Trim(),
                 PhoneNumber = normalizedGuestPhoneNumber,
                 Email = request.GuestEmail?.Trim()
