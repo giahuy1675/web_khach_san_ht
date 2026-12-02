@@ -22,6 +22,8 @@ public sealed record BookingDto(
     string? GuestEmail,
     DateOnly CheckInDate,
     DateOnly CheckOutDate,
+    DateTimeOffset? CheckedInAt,
+    DateTimeOffset? CheckedOutAt,
     int Adults,
     int Children,
     bool PetsIncluded,
@@ -41,6 +43,8 @@ public sealed record BookingDto(
         booking.Guest.Email,
         booking.CheckInDate,
         booking.CheckOutDate,
+        booking.CheckedInAt,
+        booking.CheckedOutAt,
         booking.Adults,
         booking.Children,
         booking.PetsIncluded,
@@ -59,6 +63,13 @@ public sealed record BookingDto(
             room.PricePerNight,
             room.Nights)).ToList());
 }
+
+/// <summary>Represents one page of bookings returned to hotel staff.</summary>
+public sealed record PagedBookingsDto(
+    IReadOnlyList<BookingDto> Items,
+    int TotalCount,
+    int PageNumber,
+    int PageSize);
 
 /// <summary>Represents an available room type for the requested dates and guests.</summary>
 public sealed record RoomAvailabilityDto(

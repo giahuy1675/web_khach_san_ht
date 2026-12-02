@@ -1,8 +1,25 @@
 import { ApiError, apiClient } from "@/shared/lib/apiClient";
 import { roomStatuses } from "../roomStatuses";
-import type { ManagedRoom, RoomInput, RoomStatus } from "../types";
+import type { ManagedRoom, ManagedRoomBooking, RoomInput, RoomStatus } from "../types";
 
 const roomStatusValues = new Set<string>(roomStatuses);
+
+function isManagedRoomBooking(value: unknown): value is ManagedRoomBooking {
+  if (typeof value !== "object" || value === null) return false;
+
+  const booking = value as Record<string, unknown>;
+  return (
+    typeof booking.id === "number"
+    && typeof booking.bookingCode === "string"
+    && typeof booking.guestName === "string"
+    && typeof booking.guestPhoneNumber === "string"
+    && typeof booking.checkInDate === "string"
+    && typeof booking.checkOutDate === "string"
+    && (typeof booking.checkedInAt === "string" || booking.checkedInAt === null)
+    && (typeof booking.checkedOutAt === "string" || booking.checkedOutAt === null)
+    && booking.status === "CheckedIn"
+  );
+}
 
 export function isManagedRoom(value: unknown): value is ManagedRoom {
   if (typeof value !== "object" || value === null) return false;
@@ -17,6 +34,11 @@ export function isManagedRoom(value: unknown): value is ManagedRoom {
     && (typeof room.notes === "string" || room.notes === null)
     && typeof room.roomTypeId === "number"
     && typeof room.roomTypeName === "string"
+    && (
+      room.activeBooking === undefined
+      || room.activeBooking === null
+      || isManagedRoomBooking(room.activeBooking)
+    )
   );
 }
 

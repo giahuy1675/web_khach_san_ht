@@ -76,7 +76,7 @@ const adminPages = [
   {
     path: "/admin",
     title: "Tổng quan",
-    description: "Chọn một phân hệ để bắt đầu quản lý dữ liệu khách sạn.",
+    description: "Theo dõi trạng thái các phòng theo tầng và mở thông tin từng phòng.",
   },
   {
     path: "/admin/hang-phong",

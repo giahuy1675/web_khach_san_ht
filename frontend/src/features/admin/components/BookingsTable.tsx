@@ -12,6 +12,10 @@ import AdminTable from "./AdminTable";
 type BookingsTableProps = {
   bookings: ManagedBooking[];
   allBookings: ManagedBooking[];
+  totalCount: number;
+  pageNumber: number;
+  pageSize: number;
+  onPageChange: (page: number, pageSize: number) => void;
   isLoading: boolean;
   isSaving: boolean;
   onAssignRoom: (booking: ManagedBooking, room: ManagedBookingRoom) => void;
@@ -35,6 +39,10 @@ function formatDate(value: string) {
 export default function BookingsTable({
   bookings,
   allBookings,
+  totalCount,
+  pageNumber,
+  pageSize,
+  onPageChange,
   isLoading,
   isSaving,
   onAssignRoom,
@@ -106,8 +114,15 @@ export default function BookingsTable({
     <>
       <AdminTable<ManagedBooking>
         columns={columns}
+        childrenColumnName="_tableChildren"
         dataSource={bookings}
         loading={isLoading}
+        serverPagination={{
+          current: pageNumber,
+          pageSize,
+          total: totalCount,
+          onChange: onPageChange,
+        }}
         rowKey="id"
         scroll={{ x: "max-content" }}
         style={{ width: "100%" }}

@@ -21,6 +21,21 @@ const currencyFormatter = new Intl.NumberFormat("vi-VN", {
   maximumFractionDigits: 0,
 });
 
+const vietnamDateTimeFormatter = new Intl.DateTimeFormat("vi-VN", {
+  dateStyle: "medium",
+  timeStyle: "short",
+  timeZone: "Asia/Ho_Chi_Minh",
+});
+
+function formatActualDateTime(value: string | null): string {
+  if (!value) return "Chưa ghi nhận";
+
+  const date = new Date(value);
+  return Number.isNaN(date.getTime())
+    ? "Thời gian không hợp lệ"
+    : vietnamDateTimeFormatter.format(date);
+}
+
 export default function BookingDetails({
   booking,
   isSaving,
@@ -55,7 +70,7 @@ export default function BookingDetails({
     <Drawer
       title={booking ? `Đặt phòng ${booking.bookingCode} — ${booking.guestName}` : "Chi tiết đặt phòng"}
       placement="right"
-      size={640}
+      size="min(960px, calc(100vw - 32px))"
       open={booking !== null}
       onClose={onClose}
       extra={<Button onClick={onClose}>Đóng</Button>}
@@ -73,6 +88,12 @@ export default function BookingDetails({
             <Descriptions.Item label="Email">{booking.guestEmail || "—"}</Descriptions.Item>
             <Descriptions.Item label="Ngày nhận phòng">{booking.checkInDate}</Descriptions.Item>
             <Descriptions.Item label="Ngày trả phòng">{booking.checkOutDate}</Descriptions.Item>
+            <Descriptions.Item label="Thời điểm nhận phòng thực tế">
+              {formatActualDateTime(booking.checkedInAt)}
+            </Descriptions.Item>
+            <Descriptions.Item label="Thời điểm trả phòng thực tế">
+              {formatActualDateTime(booking.checkedOutAt)}
+            </Descriptions.Item>
             <Descriptions.Item label="Người lưu trú">
               {booking.adults} người lớn, {booking.children} trẻ em
             </Descriptions.Item>

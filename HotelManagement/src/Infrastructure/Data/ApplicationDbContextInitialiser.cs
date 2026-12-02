@@ -249,6 +249,8 @@ public class ApplicationDbContextInitialiser
             await _context.SaveChangesAsync();
         }
 
+        await SeedDemoBookingsAsync();
+
         if (!_context.DiscountCodes.Any())
         {
             _context.DiscountCodes.Add(new DiscountCode
@@ -284,5 +286,185 @@ public class ApplicationDbContextInitialiser
 
             await _context.SaveChangesAsync();
         }
+    }
+
+    private async Task SeedDemoBookingsAsync()
+    {
+        if (_context.Bookings.Any())
+        {
+            return;
+        }
+
+        var roomTypes = await _context.RoomTypes
+            .Where(roomType => roomType.Code == "standard"
+                || roomType.Code == "deluxe"
+                || roomType.Code == "family")
+            .ToDictionaryAsync(roomType => roomType.Code);
+        var rooms = await _context.Rooms
+            .Include(room => room.RoomType)
+            .Where(room => room.RoomNumber == "101"
+                || room.RoomNumber == "201"
+                || room.RoomNumber == "301")
+            .ToDictionaryAsync(room => room.RoomNumber);
+
+        if (!roomTypes.ContainsKey("standard")
+            || !roomTypes.ContainsKey("deluxe")
+            || !roomTypes.ContainsKey("family")
+            || !rooms.ContainsKey("101")
+            || !rooms.ContainsKey("201")
+            || !rooms.ContainsKey("301")
+            || rooms["101"].RoomType.Code != "standard"
+            || rooms["201"].RoomType.Code != "deluxe"
+            || rooms["301"].RoomType.Code != "family"
+            || rooms["101"].Status != RoomStatus.Available
+            || rooms["201"].Status != RoomStatus.Available
+            || rooms["301"].Status != RoomStatus.Available)
+        {
+            _logger.LogInformation("Skipping demo bookings because the default room types or rooms are unavailable.");
+            return;
+        }
+
+        var today = DateOnly.FromDateTime(DateTime.Today);
+        var standard = roomTypes["standard"];
+        var deluxe = roomTypes["deluxe"];
+        var family = roomTypes["family"];
+
+        var bookings = new[]
+        {
+            CreateDemoBooking(
+                "DEMO-BOOKING-001",
+                new Guest
+                {
+                    FullName = "Nguyen Minh Anh",
+                    PhoneNumber = "+84900000001",
+                    Email = "minh.anh@example.test"
+                },
+                today,
+                today.AddDays(2),
+                adults: 2,
+                children: 1,
+                petsIncluded: false,
+                BookingStatus.CheckedIn,
+                family,
+                rooms["301"],
+                "Khách đang lưu trú - dữ liệu demo.",
+                checkedInAt: DateTimeOffset.UtcNow),
+            CreateDemoBooking(
+                "DEMO-BOOKING-002",
+                new Guest
+                {
+                    FullName = "Tran Gia Bao",
+                    PhoneNumber = "+84900000002",
+                    Email = "gia.bao@example.test"
+                },
+                today.AddDays(3),
+                today.AddDays(5),
+                adults: 2,
+                children: 0,
+                petsIncluded: false,
+                BookingStatus.Confirmed,
+                deluxe,
+                rooms["201"]),
+            CreateDemoBooking(
+                "DEMO-BOOKING-003",
+                new Guest
+                {
+                    FullName = "Le Thu Ha",
+                    PhoneNumber = "+84900000003",
+                    Email = "thu.ha@example.test"
+                },
+                today.AddDays(6),
+                today.AddDays(8),
+                adults: 1,
+                children: 0,
+                petsIncluded: false,
+                BookingStatus.Pending,
+                standard),
+            CreateDemoBooking(
+                "DEMO-BOOKING-004",
+                new Guest
+                {
+                    FullName = "Pham Quoc Huy",
+                    PhoneNumber = "+84900000004",
+                    Email = "quoc.huy@example.test"
+                },
+                today.AddDays(-3),
+                today.AddDays(-1),
+                adults: 2,
+                children: 0,
+                petsIncluded: false,
+                BookingStatus.CheckedOut,
+                standard,
+                rooms["101"],
+                checkedInAt: new DateTimeOffset(
+                    today.AddDays(-3).ToDateTime(new TimeOnly(7, 0), DateTimeKind.Utc)),
+                checkedOutAt: new DateTimeOffset(
+                    today.AddDays(-1).ToDateTime(new TimeOnly(5, 0), DateTimeKind.Utc))),
+            CreateDemoBooking(
+                "DEMO-BOOKING-005",
+                new Guest
+                {
+                    FullName = "Vo Ngoc Mai",
+                    PhoneNumber = "+84900000005",
+                    Email = "ngoc.mai@example.test"
+                },
+                today.AddDays(10),
+                today.AddDays(12),
+                adults: 2,
+                children: 0,
+                petsIncluded: false,
+                BookingStatus.Cancelled,
+                standard)
+        };
+
+        rooms["301"].Status = RoomStatus.Occupied;
+        _context.Bookings.AddRange(bookings);
+        await _context.SaveChangesAsync();
+    }
+
+    private static Booking CreateDemoBooking(
+        string bookingCode,
+        Guest guest,
+        DateOnly checkInDate,
+        DateOnly checkOutDate,
+        int adults,
+        int children,
+        bool petsIncluded,
+        BookingStatus status,
+        RoomType roomType,
+        Room? room = null,
+        string? specialRequests = null,
+        DateTimeOffset? checkedInAt = null,
+        DateTimeOffset? checkedOutAt = null)
+    {
+        var nights = checkOutDate.DayNumber - checkInDate.DayNumber;
+        var total = roomType.BasePricePerNight * nights;
+
+        return new Booking
+        {
+            BookingCode = bookingCode,
+            Guest = guest,
+            CheckInDate = checkInDate,
+            CheckOutDate = checkOutDate,
+            CheckedInAt = checkedInAt,
+            CheckedOutAt = checkedOutAt,
+            Adults = adults,
+            Children = children,
+            PetsIncluded = petsIncluded,
+            Status = status,
+            SubTotal = total,
+            TotalAmount = total,
+            BookingRooms =
+            {
+                new BookingRoom
+                {
+                    RoomType = roomType,
+                    Room = room,
+                    PricePerNight = roomType.BasePricePerNight,
+                    Nights = nights
+                }
+            },
+            SpecialRequests = specialRequests
+        };
     }
 }

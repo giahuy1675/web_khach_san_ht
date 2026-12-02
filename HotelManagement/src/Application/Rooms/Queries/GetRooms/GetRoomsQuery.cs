@@ -20,6 +20,10 @@ public sealed class GetRoomsQueryHandler(IApplicationDbContext context)
         var query = context.Rooms
             .AsNoTracking()
             .Include(room => room.RoomType)
+            .Include(room => room.BookingRooms
+                .Where(bookingRoom => bookingRoom.Booking.Status == BookingStatus.CheckedIn))
+                .ThenInclude(bookingRoom => bookingRoom.Booking)
+                    .ThenInclude(booking => booking.Guest)
             .AsQueryable();
 
         if (request.RoomTypeId.HasValue)

@@ -70,7 +70,7 @@ export default function RoomTypeEditorModal({
       okButtonProps={{ loading: isSaving }}
       destroyOnHidden
     >
-      {errorMessage ? <Alert type="error" showIcon message={errorMessage} style={{ marginBottom: 16 }} /> : null}
+      {errorMessage ? <Alert type="error" showIcon title={errorMessage} style={{ marginBottom: 16 }} /> : null}
       <Form form={form} layout="vertical" onFinish={submit}>
         <Row gutter={[16, 0]}>
           <Col xs={24} md={12}>

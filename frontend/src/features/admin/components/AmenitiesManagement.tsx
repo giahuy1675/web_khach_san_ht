@@ -96,8 +96,8 @@ export default function AmenitiesManagement() {
 
   return (
     <div className={styles.page}>
-      {errorMessage ? <Alert type="error" showIcon message={errorMessage} /> : null}
-      {successMessage ? <Alert type="success" showIcon message={successMessage} /> : null}
+      {errorMessage ? <Alert type="error" showIcon title={errorMessage} /> : null}
+      {successMessage ? <Alert type="success" showIcon title={successMessage} /> : null}
       <section className={styles.panel} aria-label="Danh sách tiện nghi">
         <div className={styles.toolbar}>
           <Input.Search

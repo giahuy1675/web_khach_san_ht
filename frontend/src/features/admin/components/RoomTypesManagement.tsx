@@ -67,8 +67,8 @@ export default function RoomTypesManagement() {
 
   return (
     <div className={styles.page}>
-      {errorMessage ? <Alert type="error" showIcon message={errorMessage} /> : null}
-      {successMessage ? <Alert type="success" showIcon message={successMessage} /> : null}
+      {errorMessage ? <Alert type="error" showIcon title={errorMessage} /> : null}
+      {successMessage ? <Alert type="success" showIcon title={successMessage} /> : null}
       <RoomTypesTable
         roomTypes={roomTypes}
         includeInactive={includeInactive}

@@ -1,12 +1,13 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Alert, Button, Input, Select, Space } from "antd";
+import { useState } from "react";
+import { Alert, Button } from "antd";
 import { ReloadOutlined } from "@ant-design/icons";
 import useBookingsManagement from "../hooks/useBookingsManagement";
-import { bookingStatusLabels } from "../bookingStatuses";
-import type { BookingStatus, ManagedBooking, ManagedBookingRoom, ManagedRoom } from "../types";
+import useBookingFilters from "../hooks/useBookingFilters";
+import type { ManagedBooking, ManagedBookingRoom, ManagedRoom } from "../types";
 import BookingRoomAssignmentModal from "./BookingRoomAssignmentModal";
+import BookingsFilters from "./BookingsFilters";
 import BookingsTable from "./BookingsTable";
 import styles from "./RoomTypesManagement.module.css";
 
@@ -18,7 +19,23 @@ type AssignmentState = {
 
 export default function BookingsManagement() {
   const {
+    query,
+    searchInput,
+    statusFilter,
+    datePickerKey,
+    pageNumber,
+    pageSize,
+    setSearchInput,
+    clearFilters,
+    updateStatusFilter,
+    updateCheckInRange,
+    updateCheckOutRange,
+    updatePage,
+  } = useBookingFilters();
+  const {
     bookings,
+    totalCount,
+    isLegacyApi,
     isLoading,
     isSaving,
     errorMessage,
@@ -27,22 +44,9 @@ export default function BookingsManagement() {
     loadAssignableRooms,
     changeBookingStatus,
     assignBookingRoom,
-  } = useBookingsManagement();
-  const [search, setSearch] = useState("");
-  const [statusFilter, setStatusFilter] = useState<BookingStatus>();
+  } = useBookingsManagement(query);
   const [assignment, setAssignment] = useState<AssignmentState | null>(null);
   const [isLoadingRooms, setIsLoadingRooms] = useState(false);
-
-  const filteredBookings = useMemo(() => {
-    const term = search.trim().toLocaleLowerCase();
-    return bookings.filter((booking) => {
-      const matchesSearch = !term
-        || booking.bookingCode.toLocaleLowerCase().includes(term)
-        || booking.guestName.toLocaleLowerCase().includes(term)
-        || booking.guestPhoneNumber.toLocaleLowerCase().includes(term);
-      return matchesSearch && (!statusFilter || booking.status === statusFilter);
-    });
-  }, [bookings, search, statusFilter]);
 
   async function openAssignment(booking: ManagedBooking, bookingRoom: ManagedBookingRoom) {
     setAssignment({ booking, bookingRoom, rooms: [] });
@@ -61,29 +65,27 @@ export default function BookingsManagement() {
 
   return (
     <div className={styles.page}>
-      {errorMessage ? <Alert type="error" showIcon message={errorMessage} /> : null}
-      {successMessage ? <Alert type="success" showIcon message={successMessage} /> : null}
+      {errorMessage ? <Alert type="error" showIcon title={errorMessage} /> : null}
+      {successMessage ? <Alert type="success" showIcon title={successMessage} /> : null}
+      {isLegacyApi ? (
+        <Alert
+          type="warning"
+          showIcon
+          title="Backend đang chạy phiên bản cũ; bộ lọc chỉ áp dụng trên tối đa 100 đặt phòng gần nhất. Hãy khởi động lại backend để lọc toàn bộ dữ liệu."
+        />
+      ) : null}
       <section className={styles.panel} aria-label="Danh sách đặt phòng">
         <div className={styles.toolbar}>
-          <Space wrap>
-            <Input.Search
-              allowClear
-              className={styles.search}
-              placeholder="Tìm mã, tên hoặc số điện thoại"
-              aria-label="Tìm đặt phòng"
-              value={search}
-              onChange={(event) => setSearch(event.target.value)}
-            />
-            <Select
-              allowClear
-              aria-label="Lọc theo trạng thái đặt phòng"
-              placeholder="Tất cả trạng thái"
-              value={statusFilter}
-              onChange={(value: BookingStatus | undefined) => setStatusFilter(value)}
-              options={Object.entries(bookingStatusLabels).map(([value, label]) => ({ value, label }))}
-              style={{ width: 190 }}
-            />
-          </Space>
+          <BookingsFilters
+            searchInput={searchInput}
+            statusFilter={statusFilter}
+            datePickerKey={datePickerKey}
+            onSearchChange={setSearchInput}
+            onStatusChange={updateStatusFilter}
+            onCheckInRangeChange={updateCheckInRange}
+            onCheckOutRangeChange={updateCheckOutRange}
+            onClear={clearFilters}
+          />
           <Button
             icon={<ReloadOutlined />}
             onClick={retry}
@@ -94,8 +96,12 @@ export default function BookingsManagement() {
           </Button>
         </div>
         <BookingsTable
-          bookings={filteredBookings}
+          bookings={bookings}
           allBookings={bookings}
+          totalCount={totalCount}
+          pageNumber={pageNumber}
+          pageSize={pageSize}
+          onPageChange={updatePage}
           isLoading={isLoading}
           isSaving={isSaving}
           onAssignRoom={(booking, room) => void openAssignment(booking, room)}

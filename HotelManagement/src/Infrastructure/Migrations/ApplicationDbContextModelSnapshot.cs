@@ -71,6 +71,12 @@ namespace HotelManagement.Infrastructure.Migrations
                     b.Property<DateOnly>("CheckOutDate")
                         .HasColumnType("date");
 
+                    b.Property<DateTimeOffset?>("CheckedInAt")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<DateTimeOffset?>("CheckedOutAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<int>("Children")
                         .HasColumnType("integer");
 

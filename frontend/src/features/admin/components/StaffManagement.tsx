@@ -45,8 +45,8 @@ export default function StaffManagement() {
 
   return (
     <div className={styles.page}>
-      {errorMessage ? <Alert type="error" showIcon message={errorMessage} /> : null}
-      {successMessage ? <Alert type="success" showIcon message={successMessage} /> : null}
+      {errorMessage ? <Alert type="error" showIcon title={errorMessage} /> : null}
+      {successMessage ? <Alert type="success" showIcon title={successMessage} /> : null}
       <section className={styles.panel} aria-label="Danh sách nhân viên lễ tân">
         <div className={styles.toolbar}>
           <span>{staff.length} tài khoản</span>

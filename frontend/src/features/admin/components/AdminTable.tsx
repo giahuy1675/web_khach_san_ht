@@ -35,17 +35,27 @@ type AdminTableProps<RecordType extends object> = Omit<
   "dataSource" | "pagination"
 > & {
   dataSource: RecordType[];
+  serverPagination?: {
+    current: number;
+    pageSize: number;
+    total: number;
+    onChange: (page: number, pageSize: number) => void;
+  };
 };
 
 export default function AdminTable<RecordType extends object>({
   dataSource,
+  serverPagination,
   ...tableProps
 }: AdminTableProps<RecordType>) {
   const [current, setCurrent] = useState(1);
   const [pageSize, setPageSize] = useState(10);
   const pageCount = Math.max(1, Math.ceil(dataSource.length / pageSize));
-  const safeCurrent = Math.min(current, pageCount);
-  const pageData = dataSource.slice((safeCurrent - 1) * pageSize, safeCurrent * pageSize);
+  const safeCurrent = serverPagination ? serverPagination.current : Math.min(current, pageCount);
+  const activePageSize = serverPagination ? serverPagination.pageSize : pageSize;
+  const pageData = serverPagination
+    ? dataSource
+    : dataSource.slice((safeCurrent - 1) * activePageSize, safeCurrent * activePageSize);
 
   const paginationStyle: CSSProperties = {
     display: "flex",
@@ -63,13 +73,17 @@ export default function AdminTable<RecordType extends object>({
       <div className={styles.pagination}>
         <Pagination
           current={safeCurrent}
-          pageSize={pageSize}
-          total={dataSource.length}
+          pageSize={activePageSize}
+          total={serverPagination?.total ?? dataSource.length}
           showSizeChanger
           components={{ sizeChanger: PageSizeChanger }}
           onChange={(nextCurrent, nextPageSize) => {
-            setCurrent(nextCurrent);
-            setPageSize(nextPageSize);
+            if (serverPagination) {
+              serverPagination.onChange(nextCurrent, nextPageSize);
+            } else {
+              setCurrent(nextCurrent);
+              setPageSize(nextPageSize);
+            }
           }}
           style={paginationStyle}
         />

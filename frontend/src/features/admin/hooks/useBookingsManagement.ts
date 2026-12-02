@@ -10,11 +10,18 @@ import {
   getAssignableRooms as getAssignableRoomsRequest,
   getStaffBookings,
 } from "../services/bookingsService";
-import type { BookingStatus, ManagedBooking, ManagedRoom } from "../types";
+import type {
+  BookingStatus,
+  ManagedBooking,
+  ManagedRoom,
+  StaffBookingsQuery,
+} from "../types";
 
-export default function useBookingsManagement() {
+export default function useBookingsManagement(query: StaffBookingsQuery) {
   const router = useRouter();
   const [bookings, setBookings] = useState<ManagedBooking[]>([]);
+  const [totalCount, setTotalCount] = useState(0);
+  const [isLegacyApi, setIsLegacyApi] = useState(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [errorMessage, setErrorMessage] = useState("");
@@ -34,8 +41,12 @@ export default function useBookingsManagement() {
       }
 
       try {
-        const result = await getStaffBookings(token);
-        if (isCurrent) setBookings(result);
+        const result = await getStaffBookings(token, query);
+        if (isCurrent) {
+          setBookings(result.items);
+          setTotalCount(result.totalCount);
+          setIsLegacyApi(result.isLegacyApi);
+        }
       } catch (error) {
         if (!isCurrent) return;
         if (error instanceof ApiError && error.status === 401) {
@@ -59,7 +70,7 @@ export default function useBookingsManagement() {
     return () => {
       isCurrent = false;
     };
-  }, [retryKey, router]);
+  }, [query, retryKey, router]);
 
   async function runMutation(
     action: (token: string) => Promise<unknown>,
@@ -133,6 +144,8 @@ export default function useBookingsManagement() {
 
   return {
     bookings,
+    totalCount,
+    isLegacyApi,
     isLoading,
     isSaving,
     errorMessage,

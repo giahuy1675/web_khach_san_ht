@@ -12,6 +12,10 @@ public class Booking : BaseAuditableEntity
 
     public DateOnly CheckOutDate { get; set; }
 
+    public DateTimeOffset? CheckedInAt { get; set; }
+
+    public DateTimeOffset? CheckedOutAt { get; set; }
+
     public int Adults { get; set; }
 
     public int Children { get; set; }

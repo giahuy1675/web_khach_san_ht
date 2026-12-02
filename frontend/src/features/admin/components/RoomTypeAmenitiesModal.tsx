@@ -52,7 +52,7 @@ export default function RoomTypeAmenitiesModal({
       destroyOnHidden
     >
       <p>Danh sách này thay thế toàn bộ tiện nghi hiện có của hạng phòng.</p>
-      {errorMessage ? <Alert type="error" showIcon message={errorMessage} style={{ marginBottom: 16 }} /> : null}
+      {errorMessage ? <Alert type="error" showIcon title={errorMessage} style={{ marginBottom: 16 }} /> : null}
       <Form form={form} layout="vertical" onFinish={submit}>
         <Form.Item name="amenityIds" label="Chọn tiện nghi">
           <Select

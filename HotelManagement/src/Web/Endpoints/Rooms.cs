@@ -48,7 +48,7 @@ public sealed class Rooms : IEndpointGroup
     }
 
     [EndpointSummary("List physical rooms")]
-    [EndpointDescription("Administrators and receptionists can list rooms, optionally filtered by room type or status.")]
+    [EndpointDescription("Lists rooms with optional room type and status filters, including the active checked-in booking linked to each physical room.")]
     public static async Task<Ok<IReadOnlyList<RoomDto>>> GetRooms(
         int? roomTypeId,
         RoomStatus? status,

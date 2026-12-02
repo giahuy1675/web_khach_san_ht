@@ -63,6 +63,8 @@ public sealed class ChangeBookingStatusCommandHandler(IApplicationDbContext cont
             {
                 bookingRoom.Room!.Status = RoomStatus.Occupied;
             }
+
+            booking.CheckedInAt = DateTimeOffset.UtcNow;
         }
         else if (request.Status == BookingStatus.CheckedOut)
         {
@@ -70,6 +72,8 @@ public sealed class ChangeBookingStatusCommandHandler(IApplicationDbContext cont
             {
                 bookingRoom.Room!.Status = RoomStatus.Available;
             }
+
+            booking.CheckedOutAt = DateTimeOffset.UtcNow;
         }
 
         booking.Status = request.Status;

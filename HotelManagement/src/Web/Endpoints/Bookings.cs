@@ -104,12 +104,30 @@ public sealed class Bookings : IEndpointGroup
     }
 
     [EndpointSummary("List bookings for staff")]
-    [EndpointDescription("Returns recent bookings. Accessible to administrators and receptionists.")]
-    public static async Task<Ok<IReadOnlyList<BookingDto>>> GetStaffBookings(
+    [EndpointDescription("Searches and returns paged bookings for staff by guest, status, and check-in or check-out date.")]
+    public static async Task<Ok<PagedBookingsDto>> GetStaffBookings(
         ISender sender,
-        CancellationToken cancellationToken)
+        CancellationToken cancellationToken,
+        string? search = null,
+        BookingStatus? status = null,
+        DateOnly? checkInFrom = null,
+        DateOnly? checkInTo = null,
+        DateOnly? checkOutFrom = null,
+        DateOnly? checkOutTo = null,
+        int pageNumber = 1,
+        int pageSize = 10)
     {
-        var result = await sender.Send(new GetStaffBookingsQuery(), cancellationToken);
+        var result = await sender.Send(
+            new GetStaffBookingsQuery(
+                search,
+                status,
+                checkInFrom,
+                checkInTo,
+                checkOutFrom,
+                checkOutTo,
+                pageNumber,
+                pageSize),
+            cancellationToken);
         return TypedResults.Ok(result);
     }
 

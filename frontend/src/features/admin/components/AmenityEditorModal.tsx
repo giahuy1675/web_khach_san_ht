@@ -58,7 +58,7 @@ export default function AmenityEditorModal({
       okButtonProps={{ loading: isSaving }}
       destroyOnHidden
     >
-      {errorMessage ? <Alert type="error" showIcon message={errorMessage} style={{ marginBottom: 16 }} /> : null}
+      {errorMessage ? <Alert type="error" showIcon title={errorMessage} style={{ marginBottom: 16 }} /> : null}
       <Form form={form} layout="vertical" onFinish={submit}>
         <Form.Item
           label="Nhóm tiện nghi"

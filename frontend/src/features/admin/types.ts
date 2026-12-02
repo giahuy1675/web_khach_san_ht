@@ -49,6 +49,18 @@ export type RoomTypeUpdateInput = RoomTypeInput & {
 
 export type RoomStatus = "Available" | "Occupied" | "Cleaning" | "Maintenance";
 
+export type ManagedRoomBooking = {
+  id: number;
+  bookingCode: string;
+  guestName: string;
+  guestPhoneNumber: string;
+  checkInDate: string;
+  checkOutDate: string;
+  checkedInAt: string | null;
+  checkedOutAt: string | null;
+  status: BookingStatus;
+};
+
 export type ManagedRoom = {
   id: number;
   roomNumber: string;
@@ -57,6 +69,7 @@ export type ManagedRoom = {
   notes: string | null;
   roomTypeId: number;
   roomTypeName: string;
+  activeBooking?: ManagedRoomBooking | null;
 };
 
 export type RoomInput = {
@@ -86,6 +99,8 @@ export type ManagedBooking = {
   guestEmail: string | null;
   checkInDate: string;
   checkOutDate: string;
+  checkedInAt: string | null;
+  checkedOutAt: string | null;
   adults: number;
   children: number;
   petsIncluded: boolean;
@@ -96,6 +111,27 @@ export type ManagedBooking = {
   paidAmount: number;
   specialRequests: string | null;
   rooms: ManagedBookingRoom[];
+};
+
+export type StaffBookingsQuery = {
+  search?: string;
+  status?: BookingStatus;
+  checkInFrom?: string;
+  checkInTo?: string;
+  checkOutFrom?: string;
+  checkOutTo?: string;
+  pageNumber: number;
+  pageSize: number;
+};
+
+export type BookingDateRange = [string, string] | null;
+
+export type StaffBookingsPage = {
+  items: ManagedBooking[];
+  totalCount: number;
+  pageNumber: number;
+  pageSize: number;
+  isLegacyApi: boolean;
 };
 
 export type ManagedStaffAccount = {

@@ -44,7 +44,7 @@ export default function BookingRoomAssignmentModal({
       okButtonProps={{ loading: isSaving, disabled: roomId === undefined || isLoadingRooms }}
       destroyOnHidden
     >
-      {errorMessage ? <Alert type="error" showIcon message={errorMessage} style={{ marginBottom: 16 }} /> : null}
+      {errorMessage ? <Alert type="error" showIcon title={errorMessage} style={{ marginBottom: 16 }} /> : null}
       <p>
         Hạng phòng: <strong>{bookingRoom?.roomTypeName}</strong>
       </p>
