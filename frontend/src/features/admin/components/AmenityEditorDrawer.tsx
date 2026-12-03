@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect } from "react";
-import { Button, Col, Drawer, Form, Input, Row, Select, Space } from "antd";
+import { AutoComplete, Button, Col, Drawer, Form, Input, Row, Select, Space } from "antd";
 import HotelIcon, {
   getHotelIconOption,
   hotelIconOptions,
 } from "@/shared/components/icons/HotelIcon";
 import type { AmenityInput, ManagedAmenity } from "../types";
+import { hasDuplicateAmenity } from "../amenityDuplicates";
 
 type AmenityFormValues = {
   category: string;
@@ -17,6 +18,8 @@ type AmenityFormValues = {
 type AmenityEditorDrawerProps = {
   open: boolean;
   amenity: ManagedAmenity | null;
+  amenities: ManagedAmenity[];
+  initialCategory: string;
   isSaving: boolean;
   onCancel: () => void;
   onSubmit: (input: AmenityInput) => Promise<boolean>;
@@ -25,11 +28,14 @@ type AmenityEditorDrawerProps = {
 export default function AmenityEditorDrawer({
   open,
   amenity,
+  amenities,
+  initialCategory,
   isSaving,
   onCancel,
   onSubmit,
 }: AmenityEditorDrawerProps) {
   const [form] = Form.useForm<AmenityFormValues>();
+  const category = Form.useWatch("category", form) ?? "";
   const legacyIconOption =
     amenity?.iconName
       && !hotelIconOptions.some((option) => option.value === amenity.iconName)
@@ -46,27 +52,31 @@ export default function AmenityEditorDrawer({
         }
       : null;
   const iconOptions = [
-    ...hotelIconOptions.map(({ value, label }) => ({
-      value,
-      label: (
-        <Space>
-          <HotelIcon name={value} />
-          <span>{label}</span>
-        </Space>
-      ),
-    })),
+    ...hotelIconOptions.map(({ value, label }) => {
+      const alreadyExists = hasDuplicateAmenity(amenities, category, label, amenity?.id);
+      return {
+        value,
+        disabled: alreadyExists,
+        label: (
+          <Space>
+            <HotelIcon name={value} />
+            <span>{label}{alreadyExists ? " (đã có trong nhóm)" : ""}</span>
+          </Space>
+        ),
+      };
+    }),
     ...(legacyIconOption ? [legacyIconOption] : []),
   ];
 
   useEffect(() => {
     if (open) {
       form.setFieldsValue({
-        category: amenity?.category ?? "",
+        category: amenity?.category ?? initialCategory,
         name: amenity?.name ?? "",
         iconName: amenity?.iconName ?? undefined,
       });
     }
-  }, [amenity, form, open]);
+  }, [amenity, form, initialCategory, open]);
 
   function submit(values: AmenityFormValues) {
     void onSubmit({
@@ -105,21 +115,41 @@ export default function AmenityEditorDrawer({
             <Form.Item
               label="Nhóm tiện nghi"
               name="category"
+              extra={amenity ? undefined : "Nhập tên nhóm mới để tạo nhóm cùng tiện nghi này."}
               rules={[
                 { required: true, message: "Vui lòng nhập nhóm tiện nghi." },
                 { max: 120 },
               ]}
             >
-              <Input maxLength={120} placeholder="Ví dụ: Trong phòng" />
+              <AutoComplete
+                options={[...new Set(amenities.map((item) => item.category))].map((value) => ({ value }))}
+                filterOption={(input, option) =>
+                  (option?.value ?? "").toLocaleLowerCase().includes(input.toLocaleLowerCase())
+                }
+              >
+                <Input maxLength={120} placeholder="Chọn hoặc nhập nhóm mới" />
+              </AutoComplete>
             </Form.Item>
           </Col>
           <Col span={12}>
             <Form.Item
               label="Tên tiện nghi"
               name="name"
+              dependencies={["category"]}
               rules={[
                 { required: true, message: "Vui lòng nhập tên tiện nghi." },
                 { max: 200 },
+                {
+                  validator: (_, name: string | undefined) =>
+                    hasDuplicateAmenity(
+                      amenities,
+                      form.getFieldValue("category") ?? "",
+                      name ?? "",
+                      amenity?.id,
+                    )
+                      ? Promise.reject(new Error("Tiện nghi này đã có trong nhóm."))
+                      : Promise.resolve(),
+                },
               ]}
             >
               <Input maxLength={200} />
@@ -128,11 +158,22 @@ export default function AmenityEditorDrawer({
         </Row>
         <Row gutter={16}>
           <Col span={24}>
-            <Form.Item label="Biểu tượng" name="iconName" rules={[{ max: 50 }]}>
+            <Form.Item
+              label="Biểu tượng"
+              name="iconName"
+              extra="Các tiện nghi đã có trong nhóm sẽ không thể chọn."
+              rules={[{ max: 50 }]}
+            >
               <Select
                 allowClear
                 options={iconOptions}
                 placeholder="Chọn biểu tượng (không bắt buộc)"
+                onChange={(iconName: string | undefined) => {
+                  const selectedOption = hotelIconOptions.find(
+                    (option) => option.value === iconName,
+                  );
+                  if (selectedOption) form.setFieldValue("name", selectedOption.label);
+                }}
               />
             </Form.Item>
           </Col>

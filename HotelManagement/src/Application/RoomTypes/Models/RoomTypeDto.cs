@@ -19,11 +19,13 @@ public sealed record RoomTypeDto(
     bool AllowsPets,
     int RoomCount,
     bool IsActive,
-    IReadOnlyList<AmenityDto> Amenities)
+    IReadOnlyList<AmenityDto> Amenities,
+    string? LegacyCode,
+    IReadOnlyList<int> AmenityGroupIds)
 {
     public static RoomTypeDto FromEntity(RoomType roomType) => new(
         roomType.Id,
-        roomType.Code,
+        roomType.Id.ToString(),
         roomType.Name,
         roomType.Description,
         roomType.BasePricePerNight,
@@ -36,9 +38,12 @@ public sealed record RoomTypeDto(
         roomType.AllowsPets,
         roomType.Rooms.Count,
         roomType.IsActive,
-        roomType.Amenities
-            .OrderBy(link => link.Amenity.Category)
-            .ThenBy(link => link.Amenity.Name)
-            .Select(link => AmenityDto.FromEntity(link.Amenity))
-            .ToList());
+        roomType.AmenityGroups
+            .SelectMany(link => link.AmenityGroup.Amenities)
+            .OrderBy(item => item.AmenityGroup.Name)
+            .ThenBy(item => item.Name)
+            .Select(AmenityDto.FromEntity)
+            .ToList(),
+        roomType.LegacyCode,
+        roomType.AmenityGroups.Select(link => link.AmenityGroupId).ToList());
 }

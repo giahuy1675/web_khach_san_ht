@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { bookingSearchConfig } from "@/config/bookingSearch";
 import { siteConfig } from "@/config/site";
 import type {
@@ -21,7 +22,8 @@ const popupDimensions: Record<BookingPopoverKind, { width: number; height: numbe
   discount: { width: 312, height: 220 },
 };
 
-export default function BookingSearchBar() {
+export default function BookingSearchBar({ floatingOnly = false }: { floatingOnly?: boolean }) {
+  const router = useRouter();
   const [activePopover, setActivePopover] = useState<BookingPopoverKind | null>(null);
   const [popoverAnchor, setPopoverAnchor] = useState<PopoverAnchor | null>(null);
   const [dateRange, setDateRange] = useState<BookingDateRange>({
@@ -37,7 +39,7 @@ export default function BookingSearchBar() {
   const [discountCategory, setDiscountCategory] = useState<DiscountCategory>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [showBackToTop, setShowBackToTop] = useState(false);
-  const { isPinned, slotHeight, slotRef, formRef } = useAnimatedBookingPin();
+  const { isPinned, slotHeight, slotRef, formRef } = useAnimatedBookingPin(!floatingOnly);
 
   // Trên điện thoại form mở dạng toàn màn hình: khóa cuộn nền, Esc để đóng.
   useEffect(() => {
@@ -74,6 +76,7 @@ export default function BookingSearchBar() {
       }
     };
     window.addEventListener("scroll", handleScroll, { passive: true });
+    handleScroll();
     return () => {
       window.removeEventListener("scroll", handleScroll);
       if (frame) window.cancelAnimationFrame(frame);
@@ -133,15 +136,17 @@ export default function BookingSearchBar() {
   const handleSearchClick = useCallback(() => {
     if (typeof window !== "undefined" && window.innerWidth <= 900) {
       setIsModalOpen(true);
+    } else if (floatingOnly) {
+      router.push("/#booking-search");
     } else {
       slotRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
     }
-  }, [slotRef]);
+  }, [floatingOnly, router, slotRef]);
 
   const slotStyle = isPinned && slotHeight !== null ? { height: slotHeight } : undefined;
 
   return (
-    <>
+    <div className={floatingOnly ? styles.floatingOnly : undefined}>
       <div className={styles.tabsSlot}>
         <div
           className={[
@@ -160,6 +165,7 @@ export default function BookingSearchBar() {
       </div>
 
       <div
+        id={floatingOnly ? undefined : "booking-search"}
         ref={slotRef}
         className={`${styles.searchSlot} ${activePopover ? styles.popoverOpen : ""}`}
         style={slotStyle}
@@ -174,7 +180,7 @@ export default function BookingSearchBar() {
           ]
             .filter(Boolean)
             .join(" ")}
-          action="#luu-tru"
+          action={floatingOnly ? `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/#luu-tru` : "#luu-tru"}
           method="get"
           role="search"
           onSubmit={() => setIsModalOpen(false)}
@@ -303,6 +309,6 @@ export default function BookingSearchBar() {
           }}
         />
       )}
-    </>
+    </div>
   );
 }

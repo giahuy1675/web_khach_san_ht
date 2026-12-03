@@ -127,7 +127,6 @@ public sealed class RoomRatePlanUseCaseTests : TestBase
     {
         var roomType = new RoomType
         {
-            Code = $"SEASON-{Guid.NewGuid():N}",
             Name = "Seasonal test room",
             Description = "A room for seasonal pricing tests.",
             BasePricePerNight = 180m,

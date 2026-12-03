@@ -24,12 +24,12 @@ public sealed class DeleteAmenityCommandHandler(IApplicationDbContext context)
                 $"Amenity with ID '{request.Id}' was not found.");
         }
 
-        if (await context.RoomTypeAmenities.AnyAsync(
-                link => link.AmenityId == request.Id,
+        if (!await context.Amenities.AnyAsync(
+                item => item.AmenityGroupId == amenity.AmenityGroupId && item.Id != amenity.Id,
                 cancellationToken))
         {
             throw new ResourceConflictException(
-                "Remove this amenity from all room types before deleting it.");
+                "A group must contain at least one amenity; delete the group instead.");
         }
 
         context.Amenities.Remove(amenity);

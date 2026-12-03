@@ -221,7 +221,6 @@ public sealed class BookingUseCaseTests : TestBase
     {
         var roomType = new RoomType
         {
-            Code = $"TEST-{Guid.NewGuid():N}",
             Name = "Test room",
             Description = "A room for booking tests.",
             BasePricePerNight = 180m,

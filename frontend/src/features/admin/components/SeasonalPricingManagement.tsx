@@ -4,16 +4,19 @@ import { useEffect, useMemo, useState } from "react";
 import {
   Button,
   Card,
+  Drawer,
+  Dropdown,
   Empty,
   Form,
   InputNumber,
-  Popconfirm,
+  Modal,
   Select,
   Space,
   Spin,
   Tabs,
   Typography,
 } from "antd";
+import { DownOutlined } from "@ant-design/icons";
 import useSeasonalPricingManagement from "../hooks/useSeasonalPricingManagement";
 import type {
   AnnualRatePlan,
@@ -82,6 +85,7 @@ export default function SeasonalPricingManagement() {
   const [form] = Form.useForm<SeasonalPricingFormValues>();
   const [yearInput, setYearInput] = useState<number | null>(year);
   const [isEditing, setIsEditing] = useState(false);
+  const [detailPlan, setDetailPlan] = useState<AnnualRatePlan | null>(null);
   const [activeTab, setActiveTab] = useState("draft");
   const activeRoomTypes = useMemo(
     () => roomTypes.filter((roomType) => roomType.isActive),
@@ -161,6 +165,7 @@ export default function SeasonalPricingManagement() {
     if (yearInput !== null && Number.isInteger(yearInput) && yearInput >= 1 && yearInput <= 9998) {
       if (yearInput !== year) {
         setIsEditing(false);
+        setDetailPlan(null);
         setActiveTab("draft");
       }
       setYear(yearInput);
@@ -186,6 +191,7 @@ export default function SeasonalPricingManagement() {
             options={yearOptions}
             onChange={(value: number) => {
               setIsEditing(false);
+              setDetailPlan(null);
               setActiveTab("draft");
               setYearInput(value);
               setYear(value);
@@ -214,48 +220,49 @@ export default function SeasonalPricingManagement() {
               key: "draft",
               label: "Bản nháp",
               children: (
-                <Space direction="vertical" size="middle" style={{ width: "100%" }}>
-                  {isEditing ? (
-                    <AnnualRatePlanEditor
-                      form={form}
+                <Space orientation="vertical" size="middle" style={{ width: "100%" }}>
+                  {draftPlan ? (
+                    <AnnualRatePlanOverview
+                      plan={draftPlan}
                       roomTypes={activeRoomTypes}
-                      isSaving={isSaving}
-                      onSave={(values) => void save(values)}
-                      onCancel={cancelEditing}
+                      compact
+                      extra={
+                        <Dropdown
+                          trigger={["click"]}
+                          menu={{
+                            items: [
+                              { key: "details", label: "Xem chi tiết" },
+                              { key: "edit", label: "Chỉnh sửa bản nháp" },
+                              { key: "activate", label: "Kích hoạt bản nháp" },
+                            ],
+                            onClick: ({ key }) => {
+                              if (key === "details") setDetailPlan(draftPlan);
+                              if (key === "edit") startEditing();
+                              if (key === "activate") {
+                                Modal.confirm({
+                                  title: "Kích hoạt lịch giá này?",
+                                  content: `Lịch giá phiên bản ${draftPlan.version} sẽ áp dụng cho đặt phòng mới trong năm ${year}.`,
+                                  okText: "Kích hoạt",
+                                  cancelText: "Quay lại",
+                                  onOk: activateDraft,
+                                });
+                              }
+                            },
+                          }}
+                        >
+                          <Button disabled={isSaving}>Thao tác <DownOutlined /></Button>
+                        </Dropdown>
+                      }
                     />
                   ) : (
                     <>
-                      {draftPlan ? (
-                        <AnnualRatePlanOverview plan={draftPlan} roomTypes={activeRoomTypes} />
-                      ) : (
-                        <Empty
-                          description="Chưa có bản nháp cho năm này."
-                          image={Empty.PRESENTED_IMAGE_SIMPLE}
-                        />
-                      )}
-                      <Space wrap>
-                        <Button type="primary" onClick={startEditing}>
-                          {draftPlan
-                            ? "Tiếp tục chỉnh sửa bản nháp"
-                            : publishedPlan
-                              ? "Tạo bản nháp từ lịch đang áp dụng"
-                              : "Tạo lịch giá nháp"}
-                        </Button>
-                        {draftPlan ? (
-                          <Popconfirm
-                            title="Kích hoạt lịch giá này?"
-                            description={`Lịch giá phiên bản ${draftPlan.version} sẽ áp dụng cho đặt phòng mới trong năm ${year}.`}
-                            okText="Kích hoạt"
-                            cancelText="Quay lại"
-                            okButtonProps={{ loading: isSaving }}
-                            onConfirm={() => void activateDraft()}
-                          >
-                            <Button type="primary" disabled={isSaving}>
-                              Kích hoạt bản nháp
-                            </Button>
-                          </Popconfirm>
-                        ) : null}
-                      </Space>
+                      <Empty
+                        description="Chưa có bản nháp cho năm này."
+                        image={Empty.PRESENTED_IMAGE_SIMPLE}
+                      />
+                      <Button type="primary" onClick={startEditing}>
+                        {publishedPlan ? "Tạo bản nháp từ lịch đang áp dụng" : "Tạo lịch giá nháp"}
+                      </Button>
                     </>
                   )}
                 </Space>
@@ -265,7 +272,29 @@ export default function SeasonalPricingManagement() {
               key: "published",
               label: "Đã kích hoạt",
               children: publishedPlan ? (
-                <AnnualRatePlanOverview plan={publishedPlan} roomTypes={activeRoomTypes} />
+                <AnnualRatePlanOverview
+                  plan={publishedPlan}
+                  roomTypes={activeRoomTypes}
+                  compact
+                  extra={
+                    <Space wrap>
+                      {publishedPlan.publishedAt ? (
+                        <Typography.Text type="secondary">
+                          {new Date(publishedPlan.publishedAt).toLocaleDateString("vi-VN")}
+                        </Typography.Text>
+                      ) : null}
+                      <Dropdown
+                        trigger={["click"]}
+                        menu={{
+                          items: [{ key: "details", label: "Xem chi tiết" }],
+                          onClick: () => setDetailPlan(publishedPlan),
+                        }}
+                      >
+                        <Button>Thao tác <DownOutlined /></Button>
+                      </Dropdown>
+                    </Space>
+                  }
+                />
               ) : (
                 <Empty
                   description="Chưa có lịch giá được kích hoạt cho năm này."
@@ -276,6 +305,35 @@ export default function SeasonalPricingManagement() {
           ]}
         />
       </Card>
+      <Drawer
+        title={`Chi tiết lịch giá năm ${year}`}
+        open={detailPlan !== null}
+        onClose={() => setDetailPlan(null)}
+        width="min(960px, 100vw)"
+        destroyOnHidden
+      >
+        {detailPlan ? (
+          <AnnualRatePlanOverview plan={detailPlan} roomTypes={activeRoomTypes} />
+        ) : null}
+      </Drawer>
+      <Drawer
+        title={`${draftPlan ? "Chỉnh sửa bản nháp" : "Tạo lịch giá nháp"} năm ${year}`}
+        open={isEditing}
+        onClose={cancelEditing}
+        closable={!isSaving}
+        maskClosable={!isSaving}
+        keyboard={!isSaving}
+        width="min(960px, 100vw)"
+        destroyOnHidden
+      >
+        <AnnualRatePlanEditor
+          form={form}
+          roomTypes={activeRoomTypes}
+          isSaving={isSaving}
+          onSave={(values) => void save(values)}
+          onCancel={cancelEditing}
+        />
+      </Drawer>
     </div>
   );
 }

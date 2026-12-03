@@ -5,16 +5,16 @@ import { useRouter } from "next/navigation";
 import { ApiError } from "@/shared/lib/apiClient";
 import { clearAuthSession, getAuthSessionToken } from "@/shared/lib/authSession";
 import useAppNotification from "@/shared/hooks/useAppNotification";
-import { getAmenities } from "../services/amenitiesService";
+import { getAmenityGroups } from "../services/amenitiesService";
 import {
   createRoomType as createRoomTypeRequest,
   deactivateRoomType as deactivateRoomTypeRequest,
   getManagedRoomTypes,
-  setRoomTypeAmenities as setRoomTypeAmenitiesRequest,
+  setRoomTypeAmenityGroups as setRoomTypeAmenityGroupsRequest,
   updateRoomType as updateRoomTypeRequest,
 } from "../services/roomTypesService";
 import type {
-  ManagedAmenity,
+  ManagedAmenityGroup,
   ManagedRoomType,
   RoomTypeInput,
   RoomTypeUpdateInput,
@@ -24,7 +24,7 @@ export default function useRoomTypesManagement() {
   const router = useRouter();
   const notification = useAppNotification();
   const [roomTypes, setRoomTypes] = useState<ManagedRoomType[]>([]);
-  const [amenities, setAmenities] = useState<ManagedAmenity[]>([]);
+  const [amenityGroups, setAmenityGroups] = useState<ManagedAmenityGroup[]>([]);
   const [includeInactive, setIncludeInactive] = useState(true);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -44,12 +44,12 @@ export default function useRoomTypesManagement() {
 
       try {
         const [result, amenityList] = await Promise.all([
-          getManagedRoomTypes(token, includeInactive),
-          getAmenities(token),
+          getManagedRoomTypes(token, true),
+          getAmenityGroups(token),
         ]);
         if (isCurrent) {
           setRoomTypes(result);
-          setAmenities(amenityList);
+          setAmenityGroups(amenityList);
         }
       } catch (error) {
         if (!isCurrent) return;
@@ -79,7 +79,7 @@ export default function useRoomTypesManagement() {
     return () => {
       isCurrent = false;
     };
-  }, [includeInactive, notification, retryKey, router]);
+  }, [notification, retryKey, router]);
 
   async function runMutationResult<T>(
     action: (token: string) => Promise<T>,
@@ -136,12 +136,11 @@ export default function useRoomTypesManagement() {
   async function saveRoomTypeAndAmenities(
     roomTypeId: number | null,
     input: RoomTypeUpdateInput,
-    amenityIds: number[],
+    groupIds: number[],
   ): Promise<{ success: boolean; roomType: ManagedRoomType | null }> {
     let savedRoomType: ManagedRoomType | null = null;
     const result = await runMutationResult(async (token) => {
       const createInput: RoomTypeInput = {
-        code: input.code,
         name: input.name,
         description: input.description,
         basePricePerNight: input.basePricePerNight,
@@ -158,7 +157,7 @@ export default function useRoomTypesManagement() {
         : await updateRoomTypeRequest(token, roomTypeId, input);
 
       savedRoomType = roomType;
-      await setRoomTypeAmenitiesRequest(token, roomType.id, amenityIds);
+      await setRoomTypeAmenityGroupsRequest(token, roomType.id, groupIds);
       return roomType;
     }, roomTypeId === null ? "Đã tạo hạng phòng và tiện nghi." : "Đã cập nhật hạng phòng và tiện nghi.");
 
@@ -173,8 +172,8 @@ export default function useRoomTypesManagement() {
   }
 
   return {
-    roomTypes,
-    amenities,
+    roomTypes: includeInactive ? roomTypes : roomTypes.filter((roomType) => roomType.isActive),
+    amenityGroups,
     includeInactive,
     setIncludeInactive,
     isLoading,

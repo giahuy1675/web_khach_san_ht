@@ -19,6 +19,7 @@ public sealed class GetAmenityByIdQueryHandler(IApplicationDbContext context)
     {
         var amenity = await context.Amenities
             .AsNoTracking()
+            .Include(item => item.AmenityGroup)
             .FirstOrDefaultAsync(item => item.Id == request.Id, cancellationToken);
 
         return amenity is null

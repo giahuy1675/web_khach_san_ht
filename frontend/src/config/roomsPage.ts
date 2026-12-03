@@ -3,6 +3,17 @@ export const roomsPageContent = {
   title: "Phòng và trải nghiệm",
   metaDescription: "Các loại phòng tại River Hotel Hà Tiên.",
   href: "/phong",
+  list: {
+    count: (count: number) => `${count} hạng phòng`,
+    loading: "Đang tải danh sách hạng phòng...",
+    empty: "Hiện chưa có hạng phòng nào.",
+    imageUnavailable: "Chưa có hình ảnh",
+    imageGallery: "Hình ảnh phòng",
+    previousImage: "Ảnh trước",
+    nextImage: "Ảnh tiếp theo",
+    detail: "Xem chi tiết",
+    contact: "Liên hệ đặt phòng",
+  },
   breadcrumbLabel: "Đường dẫn trang",
   detail: {
     bookLabel: "Đặt ngay",

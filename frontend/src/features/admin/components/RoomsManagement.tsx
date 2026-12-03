@@ -52,7 +52,10 @@ export default function RoomsManagement() {
     const saved = editingRoom
       ? await updateRoom(editingRoom.id, input)
       : await createRoom(input);
-    if (saved) setIsEditorOpen(false);
+    if (saved) {
+      setIsEditorOpen(false);
+      if (editingRoom) setEditingRoom(null);
+    }
     return saved;
   }
 

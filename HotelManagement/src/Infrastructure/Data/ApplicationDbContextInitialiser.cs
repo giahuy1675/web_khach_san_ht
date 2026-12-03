@@ -135,7 +135,7 @@ public class ApplicationDbContextInitialiser
             {
                 new()
                 {
-                    Code = "standard",
+                    LegacyCode = "standard",
                     Name = "Phòng tiêu chuẩn",
                     Description = "Không gian nghỉ tiện nghi với nội thất hiện đại và cửa sổ rộng đón ánh sáng tự nhiên.",
                     BasePricePerNight = 1200000m,
@@ -154,7 +154,7 @@ public class ApplicationDbContextInitialiser
                 },
                 new()
                 {
-                    Code = "deluxe",
+                    LegacyCode = "deluxe",
                     Name = "Phòng cao cấp",
                     Description = "Thêm diện tích thư giãn, phù hợp cho kỳ nghỉ dài ngày với ban công hướng sông.",
                     BasePricePerNight = 1800000m,
@@ -173,7 +173,7 @@ public class ApplicationDbContextInitialiser
                 },
                 new()
                 {
-                    Code = "family",
+                    LegacyCode = "family",
                     Name = "Phòng gia đình",
                     Description = "Nơi ở thoải mái cho gia đình với hai khu vực nghỉ, ghế sofa và tiện ích cho trẻ em.",
                     BasePricePerNight = 2500000m,
@@ -191,7 +191,7 @@ public class ApplicationDbContextInitialiser
                 },
                 new()
                 {
-                    Code = "river-view",
+                    LegacyCode = "river-view",
                     Name = "Phòng hướng sông",
                     Description = "Cửa kính lớn hướng thẳng ra dòng sông, đón bình minh và hoàng hôn ngay từ giường ngủ.",
                     BasePricePerNight = 2100000m,
@@ -209,7 +209,7 @@ public class ApplicationDbContextInitialiser
                 },
                 new()
                 {
-                    Code = "junior-suite",
+                    LegacyCode = "junior-suite",
                     Name = "Junior Suite",
                     Description = "Không gian rộng rãi với khu vực tiếp khách tách biệt, ghế sofa và bàn ăn nhỏ.",
                     BasePricePerNight = 3200000m,
@@ -227,7 +227,7 @@ public class ApplicationDbContextInitialiser
                 },
                 new()
                 {
-                    Code = "executive-suite",
+                    LegacyCode = "executive-suite",
                     Name = "Executive Suite",
                     Description = "Căn suite cao cấp nhất với phòng khách riêng, phòng ngủ rộng và bồn tắm nhìn ra toàn cảnh Hà Tiên.",
                     BasePricePerNight = 4800000m,
@@ -296,10 +296,10 @@ public class ApplicationDbContextInitialiser
         }
 
         var roomTypes = await _context.RoomTypes
-            .Where(roomType => roomType.Code == "standard"
-                || roomType.Code == "deluxe"
-                || roomType.Code == "family")
-            .ToDictionaryAsync(roomType => roomType.Code);
+            .Where(roomType => roomType.LegacyCode == "standard"
+                || roomType.LegacyCode == "deluxe"
+                || roomType.LegacyCode == "family")
+            .ToDictionaryAsync(roomType => roomType.LegacyCode!);
         var rooms = await _context.Rooms
             .Include(room => room.RoomType)
             .Where(room => room.RoomNumber == "101"
@@ -313,9 +313,9 @@ public class ApplicationDbContextInitialiser
             || !rooms.ContainsKey("101")
             || !rooms.ContainsKey("201")
             || !rooms.ContainsKey("301")
-            || rooms["101"].RoomType.Code != "standard"
-            || rooms["201"].RoomType.Code != "deluxe"
-            || rooms["301"].RoomType.Code != "family"
+            || rooms["101"].RoomType.LegacyCode != "standard"
+            || rooms["201"].RoomType.LegacyCode != "deluxe"
+            || rooms["301"].RoomType.LegacyCode != "family"
             || rooms["101"].Status != RoomStatus.Available
             || rooms["201"].Status != RoomStatus.Available
             || rooms["301"].Status != RoomStatus.Available)

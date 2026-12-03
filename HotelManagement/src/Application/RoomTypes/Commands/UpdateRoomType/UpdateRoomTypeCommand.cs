@@ -10,7 +10,6 @@ namespace HotelManagement.Application.RoomTypes.Commands.UpdateRoomType;
 [Authorize(Roles = Roles.Administrator)]
 public sealed record UpdateRoomTypeCommand(
     int Id,
-    string Code,
     string Name,
     string Description,
     decimal BasePricePerNight,
@@ -32,8 +31,9 @@ public sealed class UpdateRoomTypeCommandHandler(IApplicationDbContext context)
     {
         var roomType = await context.RoomTypes
             .Include(item => item.Rooms)
-            .Include(item => item.Amenities)
-                .ThenInclude(link => link.Amenity)
+            .Include(item => item.AmenityGroups)
+                .ThenInclude(link => link.AmenityGroup)
+                    .ThenInclude(group => group.Amenities)
             .FirstOrDefaultAsync(item => item.Id == request.Id, cancellationToken);
 
         if (roomType is null)
@@ -43,15 +43,6 @@ public sealed class UpdateRoomTypeCommandHandler(IApplicationDbContext context)
                 $"Room type with ID '{request.Id}' was not found.");
         }
 
-        var code = request.Code.Trim().ToLowerInvariant();
-        if (await context.RoomTypes.AnyAsync(
-                item => item.Id != request.Id && item.Code.ToLower() == code,
-                cancellationToken))
-        {
-            throw new ResourceConflictException("A room type with this code already exists.");
-        }
-
-        roomType.Code = code;
         roomType.Name = request.Name.Trim();
         roomType.Description = request.Description.Trim();
         roomType.BasePricePerNight = request.BasePricePerNight;
@@ -74,7 +65,6 @@ public sealed class UpdateRoomTypeCommandValidator : AbstractValidator<UpdateRoo
     public UpdateRoomTypeCommandValidator()
     {
         RuleFor(command => command.Id).GreaterThan(0);
-        RuleFor(command => command.Code).NotEmpty().MaximumLength(64);
         RuleFor(command => command.Name).NotEmpty().MaximumLength(200);
         RuleFor(command => command.Description).NotEmpty().MaximumLength(2000);
         RuleFor(command => command.BasePricePerNight).GreaterThan(0);

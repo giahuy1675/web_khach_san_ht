@@ -84,7 +84,7 @@ export default function AnnualRatePlanEditor({
     >
       <Form.List name="seasons">
         {(seasonFields, { add: addSeason, remove: removeSeason }) => (
-          <Space direction="vertical" size="middle" style={{ width: "100%" }}>
+          <Space orientation="vertical" size="middle" style={{ width: "100%" }}>
             {seasonFields.map((seasonField, seasonIndex) => (
               <Card
                 key={seasonField.key}
@@ -112,7 +112,7 @@ export default function AnnualRatePlanEditor({
                   <strong>Khoảng ngày áp dụng</strong>
                   <Form.List name={[seasonField.name, "dateRanges"]}>
                     {(rangeFields, { add: addRange, remove: removeRange }) => (
-                      <Space direction="vertical" style={{ width: "100%", marginTop: 8 }}>
+                      <Space orientation="vertical" style={{ width: "100%", marginTop: 8 }}>
                         {rangeFields.map((rangeField) => (
                           <Row gutter={12} align="middle" key={rangeField.key}>
                             <Col xs={10} md={8}>

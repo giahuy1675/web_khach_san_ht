@@ -53,7 +53,7 @@ public sealed class SearchAvailabilityQueryHandler(IApplicationDbContext context
                     request.CheckOutDate);
                 return new RoomAvailabilityDto(
                     roomType.Id,
-                    roomType.Code,
+                    roomType.Id.ToString(),
                     roomType.Name,
                     roomType.Description,
                     quote.AveragePricePerNight,

@@ -14,6 +14,7 @@ export type ManagedRoomType = {
   roomCount: number;
   isActive: boolean;
   amenities: ManagedAmenity[];
+  amenityGroupIds: number[];
 };
 
 export type ManagedAmenity = {
@@ -29,8 +30,21 @@ export type AmenityInput = {
   iconName: string | null;
 };
 
+export type ManagedAmenityGroup = {
+  id: number;
+  name: string;
+  iconName: string | null;
+  amenities: ManagedAmenity[];
+  roomTypeId: number | null;
+};
+
+export type AmenityGroupInput = {
+  name: string;
+  iconName: string;
+  items: { id: number | null; name: string }[];
+};
+
 export type RoomTypeInput = {
-  code: string;
   name: string;
   description: string;
   basePricePerNight: number;

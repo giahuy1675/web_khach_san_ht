@@ -3,6 +3,7 @@
 import { useEffect } from "react";
 import { Alert, Button, Col, Drawer, Form, Input, InputNumber, Row, Select, Space } from "antd";
 import type { ManagedRoom, ManagedRoomType, RoomInput } from "../types";
+import CloudinaryImageManager from "./CloudinaryImageManager";
 
 type RoomFormValues = RoomInput;
 
@@ -139,6 +140,21 @@ export default function RoomEditorDrawer({
           <Input.TextArea rows={3} maxLength={500} showCount />
         </Form.Item>
       </Form>
+      {open && room ? (
+        <CloudinaryImageManager
+          key={room.id}
+          ownerType="Room"
+          ownerId={room.id}
+          title={`Ảnh phòng ${room.roomNumber}`}
+        />
+      ) : open ? (
+        <Alert
+          type="info"
+          showIcon
+          title="Lưu phòng, sau đó mở cập nhật phòng để thêm và quản lý ảnh."
+          style={{ marginTop: 24 }}
+        />
+      ) : null}
     </Drawer>
   );
 }

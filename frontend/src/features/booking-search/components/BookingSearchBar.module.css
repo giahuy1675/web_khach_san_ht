@@ -12,6 +12,22 @@
   }
 }
 
+.floatingOnly .tabsSlot {
+  display: none;
+}
+
+.floatingOnly .searchSlot {
+  position: static;
+  height: 0 !important;
+  margin: 0;
+}
+
+@media (min-width: 901px) {
+  .floatingOnly .searchForm {
+    display: none;
+  }
+}
+
 .tabsOuter {
   position: relative;
   z-index: 1;

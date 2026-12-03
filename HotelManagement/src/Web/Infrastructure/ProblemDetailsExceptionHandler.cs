@@ -70,6 +70,20 @@ public class ProblemDetailsExceptionHandler : IExceptionHandler
                 Title = "Duplicate resource",
                 Detail = "A resource with one of the supplied unique values already exists."
             }),
+            DbUpdateException
+            {
+                InnerException: PostgresException
+                {
+                    SqlState: PostgresErrorCodes.ForeignKeyViolation,
+                    ConstraintName: "FK_RoomTypeAmenities_Amenities_AmenityId"
+                        or "FK_RoomTypeAmenityGroups_AmenityGroups_AmenityGroupId"
+                }
+            } => (StatusCodes.Status409Conflict, new ProblemDetails
+            {
+                Status = StatusCodes.Status409Conflict,
+                Title = "Amenity is in use",
+                Detail = "The amenity is linked to a room type or no longer exists."
+            }),
             _ => (-1, null)
         };
 

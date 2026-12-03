@@ -1,7 +1,7 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Badge, Button, Empty, Space, Spin, Tag } from "antd";
+import { Button, Empty, Space, Spin, Tag } from "antd";
 import { ReloadOutlined } from "@ant-design/icons";
 import useBookingCreation from "../hooks/useBookingCreation";
 import useRoomsManagement from "../hooks/useRoomsManagement";
@@ -34,9 +34,14 @@ export default function AdminDashboard() {
   const [selectedRoom, setSelectedRoom] = useState<ManagedRoom | null>(null);
   const [editingRoom, setEditingRoom] = useState<ManagedRoom | null>(null);
   const [bookingRoom, setBookingRoom] = useState<ManagedRoom | null>(null);
+  const [selectedStatus, setSelectedStatus] = useState<ManagedRoom["status"] | null>(null);
+  const filteredRooms = useMemo(
+    () => selectedStatus ? rooms.filter((room) => room.status === selectedStatus) : rooms,
+    [rooms, selectedStatus],
+  );
   const roomsByFloor = useMemo(() => {
     const floors = new Map<number, ManagedRoom[]>();
-    for (const room of rooms) {
+    for (const room of filteredRooms) {
       const floorRooms = floors.get(room.floor) ?? [];
       floorRooms.push(room);
       floors.set(room.floor, floorRooms);
@@ -50,7 +55,7 @@ export default function AdminDashboard() {
           first.roomNumber.localeCompare(second.roomNumber, "vi", { numeric: true }),
         ),
       }));
-  }, [rooms]);
+  }, [filteredRooms]);
   const roomCounts = roomStatuses.map((status) => ({
     status,
     count: rooms.filter((room) => room.status === status).length,
@@ -72,25 +77,50 @@ export default function AdminDashboard() {
         </Button>
       </header>
 
-      <Space wrap size={[20, 10]} className={styles.roomSummary} aria-label="Tổng hợp trạng thái phòng">
-        <Badge
-          color="#595959"
-          text={
-            <>
-              Tổng số phòng: <strong>{rooms.length}</strong>
-            </>
-          }
-        />
+      <Space
+        wrap
+        size={[8, 8]}
+        className={styles.roomSummary}
+        aria-label="Lọc phòng theo trạng thái"
+      >
+        <Button
+          type="text"
+          className={`${styles.statusFilter} ${selectedStatus === null ? styles.statusFilterActive : ""}`}
+          style={{
+            borderColor: "#595959",
+            backgroundColor: selectedStatus === null
+              ? "color-mix(in srgb, #595959 12%, white)"
+              : undefined,
+          }}
+          aria-pressed={selectedStatus === null}
+          onClick={() => setSelectedStatus(null)}
+        >
+          <span className={styles.statusFilterDot} style={{ backgroundColor: "#595959" }} />
+          Tổng số phòng: <strong>{rooms.length}</strong>
+        </Button>
         {roomCounts.map(({ status, count }) => (
-          <Badge
+          <Button
             key={status}
-            color={roomStatusIconColors[status]}
-            text={
-              <>
-                {roomStatusLabels[status]}: <strong>{count}</strong>
-              </>
+            type="text"
+            className={`${styles.statusFilter} ${selectedStatus === status ? styles.statusFilterActive : ""}`}
+            style={{
+              borderColor: roomStatusIconColors[status],
+              backgroundColor: selectedStatus === status
+                ? `color-mix(in srgb, ${roomStatusIconColors[status]} 18%, white)`
+                : undefined,
+            }}
+            aria-pressed={selectedStatus === status}
+            aria-label={`Lọc phòng: ${roomStatusLabels[status]}, ${count} phòng`}
+            onClick={() =>
+              setSelectedStatus((current) => current === status ? null : status)
             }
-          />
+          >
+            <span
+              className={styles.statusFilterDot}
+              style={{ backgroundColor: roomStatusIconColors[status] }}
+            />
+            {roomStatusLabels[status]}: <strong>{count}</strong>
+          </Button>
         ))}
       </Space>
 
@@ -106,6 +136,17 @@ export default function AdminDashboard() {
           <Button type="primary" href="/admin/phong">
             Quản lý phòng
           </Button>
+        </Empty>
+      ) : filteredRooms.length === 0 ? (
+        <Empty
+          description={
+            selectedStatus
+              ? `Không có phòng ở trạng thái "${roomStatusLabels[selectedStatus]}".`
+              : "Không có phòng phù hợp."
+          }
+          image={Empty.PRESENTED_IMAGE_SIMPLE}
+        >
+          <Button onClick={() => setSelectedStatus(null)}>Xóa bộ lọc</Button>
         </Empty>
       ) : (
         <div className={styles.floorList}>

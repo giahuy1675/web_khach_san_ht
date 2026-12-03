@@ -87,6 +87,9 @@ export default function useLoopCarousel(trackRef: RefObject<HTMLElement | null>,
       return;
     }
 
+    positionRef.current = count;
+    setActive(0);
+
     let moved = false;
     let startX = 0;
     let startOffset = 0;

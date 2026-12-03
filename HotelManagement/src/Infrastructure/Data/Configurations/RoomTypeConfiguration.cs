@@ -8,11 +8,10 @@ public class RoomTypeConfiguration : IEntityTypeConfiguration<RoomType>
 {
     public void Configure(EntityTypeBuilder<RoomType> builder)
     {
-        builder.Property(rt => rt.Code)
-            .HasMaxLength(64)
-            .IsRequired();
+        builder.Property(rt => rt.LegacyCode)
+            .HasMaxLength(64);
 
-        builder.HasIndex(rt => rt.Code)
+        builder.HasIndex(rt => rt.LegacyCode)
             .IsUnique();
 
         builder.Property(rt => rt.Name)

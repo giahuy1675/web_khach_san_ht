@@ -6,5 +6,5 @@ namespace HotelManagement.Application.Amenities.Models;
 public sealed record AmenityDto(int Id, string Category, string Name, string? IconName)
 {
     public static AmenityDto FromEntity(Amenity amenity) =>
-        new(amenity.Id, amenity.Category, amenity.Name, amenity.IconName);
+        new(amenity.Id, amenity.AmenityGroup.Name, amenity.Name, amenity.IconName);
 }

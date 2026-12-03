@@ -120,7 +120,7 @@ public sealed class CreateBookingCommandHandler(
                 "The room price changed after the quote was shown. Confirm the updated price before booking.",
                 new RoomAvailabilityDto(
                     roomType.Id,
-                    roomType.Code,
+                    roomType.Id.ToString(),
                     roomType.Name,
                     roomType.Description,
                     quote.AveragePricePerNight,

@@ -5,6 +5,7 @@ using HotelManagement.Application.Common.Interfaces;
 using HotelManagement.Application.Common.Security;
 using HotelManagement.Domain.Constants;
 using HotelManagement.Domain.Entities;
+using HotelManagement.Application.RoomTypes.Commands.SetRoomTypeAmenityGroups;
 
 namespace HotelManagement.Application.RoomTypes.Commands.SetRoomTypeAmenities;
 
@@ -43,34 +44,17 @@ public sealed class SetRoomTypeAmenitiesCommandHandler(IApplicationDbContext con
             ]);
         }
 
-        var currentLinks = await context.RoomTypeAmenities
-            .Where(link => link.RoomTypeId == request.RoomTypeId)
-            .ToListAsync(cancellationToken);
+        var groupIds = amenities.Select(amenity => amenity.AmenityGroupId).Distinct().ToArray();
+        await new SetRoomTypeAmenityGroupsCommandHandler(context)
+            .Handle(new SetRoomTypeAmenityGroupsCommand(request.RoomTypeId, groupIds), cancellationToken);
 
-        var requestedAmenityIds = request.AmenityIds.ToHashSet();
-        var currentAmenityIds = currentLinks
-            .Select(link => link.AmenityId)
-            .ToHashSet();
-
-        context.RoomTypeAmenities.RemoveRange(
-            currentLinks.Where(link => !requestedAmenityIds.Contains(link.AmenityId)));
-
-        context.RoomTypeAmenities.AddRange(
-            amenities
-                .Where(amenity => !currentAmenityIds.Contains(amenity.Id))
-                .Select(amenity => new RoomTypeAmenity
-                {
-                    RoomTypeId = request.RoomTypeId,
-                    AmenityId = amenity.Id
-                }));
-
-        await context.SaveChangesAsync(cancellationToken);
-
-        return amenities
-            .OrderBy(amenity => amenity.Category)
+        return await context.Amenities
+            .Where(amenity => groupIds.Contains(amenity.AmenityGroupId))
+            .OrderBy(amenity => amenity.AmenityGroup.Name)
             .ThenBy(amenity => amenity.Name)
-            .Select(AmenityDto.FromEntity)
-            .ToList();
+            .Select(amenity => new AmenityDto(
+                amenity.Id, amenity.AmenityGroup.Name, amenity.Name, amenity.IconName))
+            .ToListAsync(cancellationToken);
     }
 }
 

@@ -10,7 +10,7 @@ import styles from "./RoomTypesManagement.module.css";
 export default function RoomTypesManagement() {
   const {
     roomTypes,
-    amenities,
+    amenityGroups,
     includeInactive,
     setIncludeInactive,
     isLoading,
@@ -28,14 +28,21 @@ export default function RoomTypesManagement() {
   }
 
   async function saveRoomType(values: RoomTypeEditorValues) {
-    const { amenityIds, ...input } = values;
+    const { amenityGroupIds, ...input } = values;
     const result = await saveRoomTypeAndAmenities(
       editingRoomType?.id ?? null,
       input,
-      amenityIds,
+      amenityGroupIds,
     );
 
     if (result.success) {
+      if (!editingRoomType && result.roomType) {
+        setEditingRoomType({
+          ...result.roomType,
+        });
+        return true;
+      }
+
       setIsEditorOpen(false);
       setEditingRoomType(null);
       return true;
@@ -44,7 +51,8 @@ export default function RoomTypesManagement() {
     if (!editingRoomType && result.roomType) {
       setEditingRoomType({
         ...result.roomType,
-        amenities: amenities.filter((amenity) => amenityIds.includes(amenity.id)),
+        amenityGroupIds,
+        amenities: amenityGroups.filter((group) => amenityGroupIds.includes(group.id)).flatMap((group) => group.amenities),
       });
     }
 
@@ -67,7 +75,7 @@ export default function RoomTypesManagement() {
       <RoomTypeEditorDrawer
         open={isEditorOpen}
         roomType={editingRoomType}
-        amenities={amenities}
+        amenityGroups={amenityGroups}
         isSaving={isSaving}
         onCancel={() => setIsEditorOpen(false)}
         onSubmit={saveRoomType}

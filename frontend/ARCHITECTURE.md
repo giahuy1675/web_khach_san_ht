@@ -36,6 +36,7 @@ src/
 │   │   ├── gia-theo-mua/page.tsx # Quản lý lịch giá phòng theo năm và mùa
 │   │   ├── phong/page.tsx       # Quản lý phòng vật lý
 │   │   ├── hang-phong/page.tsx  # Quản lý hạng phòng
+│   │   ├── hinh-anh/page.tsx    # Quản lý ảnh Cloudinary
 │   │   ├── tien-nghi/page.tsx   # Quản lý tiện nghi
 │   │   ├── dat-phong/page.tsx   # Quản lý đặt phòng
 │   │   ├── nhan-vien/page.tsx   # Quản lý tài khoản lễ tân
@@ -68,6 +69,7 @@ src/
 │   │   │   ├── BookingRoomAssignmentModal.tsx
 │   │   │   ├── StaffManagement.tsx
 │   │   │   ├── SeasonalPricingManagement.tsx
+│   │   ├── CloudinaryImagesManagement.tsx
 │   │   │   ├── AnnualRatePlanEditor.tsx
 │   │   │   └── AnnualRatePlanOverview.tsx
 │   │   ├── hooks/
@@ -150,11 +152,17 @@ tsconfig.json
 - Mọi request REST phải đi qua `shared/lib/apiClient.ts`; cấu hình API origin bằng `NEXT_PUBLIC_API_BASE_URL` (local backend mặc định `https://localhost:7068`).
 - Local development: copy `.env.example` to `.env.local`; backend chỉ lắng nghe HTTPS trên cổng `7068` và Development cho phép frontend origin `http://localhost:3000`.
 - Dự án vẫn export tĩnh; route groups `(site)` và `(auth)` cung cấp layout riêng mà không làm đổi URL.
+- Các nút gọi điện, tìm kiếm và về đầu trang được dùng trên các trang khách hàng; trang chủ giữ thanh tìm kiếm hiện có.
 - Feature `auth` dùng API đăng nhập Identity và đăng ký Customer kèm hồ sơ khách (họ tên, quốc tịch, điện thoại, ngày sinh); access token chỉ được lưu trong session của tab hiện tại.
 - Feature `admin` xác minh vai trò qua `GET /api/Users/me`; frontend role check chỉ điều khiển giao diện, API quản trị vẫn phải tự bảo vệ bằng authorization.
-- Admin hiện quản lý phòng, hạng phòng, tiện nghi, đặt phòng, lịch giá theo mùa và tài khoản lễ tân qua API. Lịch giá được lưu thành bản nháp theo năm và chỉ thay lịch đang áp dụng sau khi quản trị viên kích hoạt; đặt phòng lưu lại giá từng đêm để giữ nguyên lịch sử và hiển thị bảng phân tích giá. Đặt phòng tại quầy bắt đầu ở trạng thái chờ xác nhận; nhân viên xác nhận và xếp phòng bằng các thao tác hiện có. Không hiển thị thao tác khóa/xóa nhân viên vì backend chưa hỗ trợ.
+- Admin hiện quản lý phòng, hạng phòng, tiện nghi, ảnh Cloudinary, đặt phòng, lịch giá theo mùa và tài khoản lễ tân qua API. Tải ảnh qua API backend; backend kiểm tra loại/dung lượng, ký yêu cầu Cloudinary và lưu `public_id`/URL trong PostgreSQL. Ảnh hạng phòng được quản lý ngay trong form hạng phòng, ảnh phòng trong form phòng; trang thư viện ảnh riêng chỉ quản lý ảnh dùng chung của khách sạn. Xóa ảnh sẽ xóa asset trên Cloudinary và metadata. Lịch giá được lưu thành bản nháp theo năm và chỉ thay lịch đang áp dụng sau khi quản trị viên kích hoạt; đặt phòng lưu lại giá từng đêm để giữ nguyên lịch sử và hiển thị bảng phân tích giá. Đặt phòng tại quầy bắt đầu ở trạng thái chờ xác nhận; nhân viên xác nhận và xếp phòng bằng các thao tác hiện có. Không hiển thị thao tác khóa/xóa nhân viên vì backend chưa hỗ trợ.
+- Backend đọc `Cloudinary:CloudName`, `Cloudinary:ApiKey` và `Cloudinary:ApiSecret` từ cấu hình bảo mật/User Secrets hoặc Azure Key Vault; không đặt secret ở biến `NEXT_PUBLIC_*`. Ảnh thư viện công khai tải từ `GET /api/HotelImages/gallery`; trang web vẫn dùng ảnh tĩnh dự phòng khi backend chưa có ảnh hoặc không kết nối được.
 - Menu quản trị dùng Ant Design `Menu` dạng inline trong sidebar, có nhóm chức năng; `AntdRegistry` được bọc ở root layout để SSR styles hoạt động với App Router. Thông báo thao tác dùng `useAppNotification` và `NotificationProvider` chung để thống nhất vị trí, thời lượng và giao diện; cảnh báo cần lưu lại trong ngữ cảnh form vẫn hiển thị inline.
-- Danh sách phòng đọc public room types từ `GET /api/RoomTypes`; route chi tiết vẫn dùng dữ liệu tĩnh để giữ static export.
+- Tiện nghi được quản lý theo nhóm có biểu tượng và danh sách chi tiết; tên chi tiết trong cùng nhóm không được trùng không phân biệt hoa/thường. Nhóm mới cần ít nhất một tiện nghi.
+- Mỗi nhóm chỉ gán cho tối đa một hạng phòng và xuất hiện trong tab tương ứng; nhóm mới nằm trong tab chưa gán. Không thể xóa nhóm đang được sử dụng. Migration sao chép nhóm từng được dùng chung để bảo toàn chi tiết của từng hạng phòng.
+- Danh sách phòng và tiện nghi hiển thị ID làm mã nội bộ; mã phòng khác với số phòng.
+- Mã hạng phòng là ID số do backend tạo khi lưu và không đổi theo tên. Mã chữ cũ được lưu riêng để giữ đường dẫn phòng tĩnh hiện có; các hạng phòng mới chưa có trang chi tiết tĩnh tương ứng.
+- Danh sách phòng đọc public room types và tiện nghi từ `GET /api/RoomTypes`; route chi tiết vẫn dùng dữ liệu tĩnh để giữ static export. Ảnh hạng phòng chỉ hiển thị khi có ảnh tĩnh tương ứng; ảnh quản trị chưa có API công khai.
 - Nội dung, SEO, menu và liên hệ đặt trong `config/` hoặc `data/`, không hardcode trong JSX.
 - Màu, font và spacing dùng token trong `styles/tokens.css`; component mới ưu tiên utility Tailwind.
 - TypeScript bật `strict`; không dùng `any`. Component nên nhỏ hơn khoảng 150 dòng và chỉ có một trách nhiệm.

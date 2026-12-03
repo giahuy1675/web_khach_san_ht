@@ -1,5 +1,5 @@
 .section {
-  width: min(1168px, calc(100% - 48px));
+  width: min(1300px, calc(100% - 48px));
   margin: 0 auto;
   padding: 32px 0 96px;
 }
@@ -7,28 +7,242 @@
 .section h1 {
   margin: 0;
   font-family: var(--font-brand);
-  font-size: 40px;
+  font-size: clamp(40px, 5vw, 64px);
   font-weight: 400;
-  line-height: 48px;
+  line-height: 1.15;
 }
 
-.section ul {
+.count,
+.status {
+  margin: 12px 0 32px;
+  font-size: 18px;
+}
+
+.list {
   display: grid;
-  margin: 32px 0 0;
+  gap: 32px;
+  margin: 0;
   padding: 0;
-  gap: 16px;
   list-style: none;
 }
 
-.section a {
-  color: var(--color-ink);
-  font-size: 15px;
-  text-decoration: none;
-  border-bottom: 1px solid #c9c9c9;
-  transition: color 150ms cubic-bezier(0.4, 0, 0.2, 1);
+.card {
+  display: grid;
+  grid-template-columns: 3fr 2fr;
+  border: 1px solid var(--color-border);
+  background: var(--color-background);
 }
 
-.section a:hover,
-.section a:focus-visible {
+.image {
+  position: relative;
+  min-width: 0;
+  aspect-ratio: 6 / 5;
+  overflow: hidden;
+  background: var(--color-surface-hover);
+}
+
+.image img {
+  object-fit: cover;
+}
+
+.mobileGallery {
+  display: none;
+}
+
+.imagePlaceholder {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
   color: var(--color-muted);
+}
+
+.imageControls {
+  position: absolute;
+  z-index: 1;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  padding: 32px 28px 20px;
+  background: linear-gradient(transparent, rgb(0 0 0 / 78%));
+  color: #fff;
+  text-shadow: 0 1px 3px rgb(0 0 0 / 80%);
+}
+
+.imageControls button {
+  border: 0;
+  padding: 4px;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-size: 28px;
+  line-height: 1;
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding: clamp(24px, 3vw, 44px);
+}
+
+.content h2 {
+  margin: 0;
+  font-family: var(--font-brand);
+  font-size: clamp(26px, 2.4vw, 34px);
+  font-weight: 400;
+  line-height: 1.25;
+}
+
+.highlights {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 0;
+  margin: 16px 0 0;
+  padding: 0;
+  font-size: 13px;
+  list-style: none;
+  text-transform: uppercase;
+}
+
+.highlights li {
+  padding: 0 10px;
+  border-left: 1px solid var(--color-border);
+}
+
+.highlights li:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+
+.description {
+  margin: 24px 0;
+  font-size: 16px;
+  line-height: 1.65;
+}
+
+.amenities {
+  display: grid;
+  width: 100%;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px 18px;
+  margin: 0 0 32px;
+  padding: 0;
+  list-style: none;
+}
+
+.amenities li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 14px;
+}
+
+.amenities svg {
+  flex: 0 0 24px;
+}
+
+.action {
+  width: 100%;
+  margin-top: auto;
+  padding: 18px 24px;
+  background: #8f8479;
+  color: #fff;
+  text-align: center;
+  text-decoration: none;
+  transition: background-color 200ms ease;
+}
+
+.action:hover,
+.action:focus-visible {
+  background: var(--color-ink);
+}
+
+@media (min-width: 1025px) and (max-width: 1200px) {
+  .section {
+    width: calc(100% - 80px);
+  }
+
+  .image {
+    aspect-ratio: 6 / 7;
+  }
+}
+
+@media (max-width: 1024px) {
+  .section {
+    padding: 24px 0 64px;
+  }
+
+  .card {
+    grid-template-columns: 1fr;
+    border: 0;
+  }
+
+  .image {
+    aspect-ratio: 16 / 9;
+  }
+
+  .imageWithGallery {
+    display: none;
+  }
+
+  .mobileGallery {
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+
+  .mobileGallery::-webkit-scrollbar {
+    display: none;
+  }
+
+  .mobileSlide {
+    position: relative;
+    flex: 0 0 100%;
+    aspect-ratio: 16 / 9;
+    overflow: hidden;
+    background: var(--color-surface-hover);
+    scroll-snap-align: center;
+  }
+
+  .mobileSlide img {
+    object-fit: cover;
+  }
+
+  .content {
+    padding: 16px 0 0;
+  }
+
+  .action {
+    padding: 10px 16px;
+    font-size: 14px;
+    line-height: 20px;
+  }
+}
+
+@media (max-width: 760px) {
+  .section {
+    width: calc(100% - 32px);
+  }
+
+  .mobileGallery::after {
+    flex: 0 0 8px;
+    content: "";
+  }
+
+  .mobileSlide {
+    flex-basis: calc(100% - 32px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .action {
+    transition: none;
+  }
 }

@@ -1,12 +1,12 @@
 namespace HotelManagement.Domain.Entities;
 
-public class RoomTypeAmenity
+public class RoomTypeAmenityGroup
 {
     public int RoomTypeId { get; set; }
 
     public RoomType RoomType { get; set; } = null!;
 
-    public int AmenityId { get; set; }
+    public int AmenityGroupId { get; set; }
 
-    public Amenity Amenity { get; set; } = null!;
+    public AmenityGroup AmenityGroup { get; set; } = null!;
 }

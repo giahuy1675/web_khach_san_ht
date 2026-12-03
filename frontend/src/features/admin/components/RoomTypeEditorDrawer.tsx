@@ -17,20 +17,21 @@ import {
   Typography,
 } from "antd";
 import type {
-  ManagedAmenity,
+  ManagedAmenityGroup,
   ManagedRoomType,
   RoomTypeUpdateInput,
 } from "../types";
 import { formatVndInWords } from "../formatVndInWords";
+import CloudinaryImageManager from "./CloudinaryImageManager";
 
 export type RoomTypeEditorValues = RoomTypeUpdateInput & {
-  amenityIds: number[];
+  amenityGroupIds: number[];
 };
 
 type RoomTypeEditorDrawerProps = {
   open: boolean;
   roomType: ManagedRoomType | null;
-  amenities: ManagedAmenity[];
+  amenityGroups: ManagedAmenityGroup[];
   isSaving: boolean;
   onCancel: () => void;
   onSubmit: (input: RoomTypeEditorValues) => Promise<boolean>;
@@ -39,7 +40,7 @@ type RoomTypeEditorDrawerProps = {
 export default function RoomTypeEditorDrawer({
   open,
   roomType,
-  amenities,
+  amenityGroups,
   isSaving,
   onCancel,
   onSubmit,
@@ -47,11 +48,13 @@ export default function RoomTypeEditorDrawer({
   const [form] = Form.useForm<RoomTypeEditorValues>();
   const basePricePerNight = Form.useWatch("basePricePerNight", form);
   const priceInWords = formatVndInWords(basePricePerNight);
+  const availableGroups = amenityGroups.filter(
+    (group) => group.roomTypeId === null || group.roomTypeId === roomType?.id,
+  );
 
   useEffect(() => {
     if (!open) return;
     form.setFieldsValue({
-      code: roomType?.code ?? "",
       name: roomType?.name ?? "",
       description: roomType?.description ?? "",
       basePricePerNight: roomType?.basePricePerNight ?? 0,
@@ -63,21 +66,20 @@ export default function RoomTypeEditorDrawer({
       maxOccupancy: roomType?.maxOccupancy ?? 1,
       allowsPets: roomType?.allowsPets ?? false,
       isActive: roomType?.isActive ?? true,
-      amenityIds: roomType?.amenities.map(({ id }) => id) ?? [],
+      amenityGroupIds: roomType?.amenityGroupIds ?? [],
     });
   }, [form, open, roomType]);
 
   function submit(values: RoomTypeEditorValues) {
-    const { amenityIds, ...roomTypeValues } = values;
+    const { amenityGroupIds, ...roomTypeValues } = values;
     const input: RoomTypeUpdateInput = {
       ...roomTypeValues,
-      code: roomTypeValues.code.trim(),
       name: roomTypeValues.name.trim(),
       description: roomTypeValues.description.trim(),
       bedType: roomTypeValues.bedType.trim(),
       viewType: roomTypeValues.viewType.trim(),
     };
-    void onSubmit({ ...input, amenityIds });
+    void onSubmit({ ...input, amenityGroupIds });
   }
 
   function cancel() {
@@ -103,16 +105,20 @@ export default function RoomTypeEditorDrawer({
       }
       destroyOnHidden
     >
-      <Form form={form} layout="vertical" onFinish={submit}>
+      <Form
+        form={form}
+        layout="vertical"
+        onFinish={submit}
+      >
         <Row gutter={[16, 0]}>
-          <Col xs={24} md={12}>
-            <Form.Item label="Mã hạng phòng" name="code" rules={[{ required: true }, { max: 64 }]}>
-              <Input maxLength={64} />
-            </Form.Item>
-          </Col>
           <Col xs={24} md={12}>
             <Form.Item label="Tên hạng phòng" name="name" rules={[{ required: true }, { max: 200 }]}>
               <Input maxLength={200} />
+            </Form.Item>
+          </Col>
+          <Col xs={24} md={12}>
+            <Form.Item label="Mã hạng phòng" extra={roomType ? undefined : "Mã số được tạo tự động khi lưu."}>
+              <Input value={roomType?.code ?? ""} placeholder="Tự tạo sau khi lưu" readOnly />
             </Form.Item>
           </Col>
           <Col span={24}>
@@ -139,27 +145,27 @@ export default function RoomTypeEditorDrawer({
                 },
               }}
             >
-              <Form.Item label="Tiện nghi" name="amenityIds">
+              <Form.Item label="Nhóm tiện nghi" name="amenityGroupIds" extra="Mỗi nhóm chỉ gán cho một hạng phòng.">
                 <Select
                   mode="multiple"
                   allowClear
                   showSearch
                   optionFilterProp="label"
                   maxTagCount="responsive"
-                  disabled={amenities.length === 0}
-                  placeholder="Chọn một hoặc nhiều tiện nghi"
-                  options={amenities.map((amenity) => ({
-                    value: amenity.id,
-                    label: `${amenity.category} — ${amenity.name}`,
+                  disabled={availableGroups.length === 0}
+                  placeholder="Chọn một hoặc nhiều nhóm tiện nghi"
+                  options={availableGroups.map((group) => ({
+                    value: group.id,
+                    label: `${group.name} (${group.amenities.length} tiện nghi)`,
                   }))}
                 />
               </Form.Item>
             </ConfigProvider>
-            {amenities.length === 0 ? (
+            {availableGroups.length === 0 ? (
               <Alert
                 type="info"
                 showIcon
-                title="Chưa có tiện nghi để chọn. Hãy tạo tiện nghi trước."
+                title="Chưa có nhóm tiện nghi chưa gán để chọn."
                 style={{ marginBottom: 24 }}
               />
             ) : null}
@@ -249,6 +255,21 @@ export default function RoomTypeEditorDrawer({
           ) : null}
         </Row>
       </Form>
+      {open && roomType ? (
+        <CloudinaryImageManager
+          key={roomType.id}
+          ownerType="RoomType"
+          ownerId={roomType.id}
+          title="Ảnh hạng phòng"
+        />
+      ) : open ? (
+        <Alert
+          type="info"
+          showIcon
+          title="Lưu hạng phòng trước để thêm và quản lý ảnh."
+          style={{ marginTop: 24 }}
+        />
+      ) : null}
     </Drawer>
   );
 }

@@ -1,6 +1,7 @@
 ﻿using HotelManagement.Application.Common.Interfaces;
 using HotelManagement.Infrastructure.Data;
 using HotelManagement.Infrastructure.Data.Interceptors;
+using HotelManagement.Infrastructure.Cloudinary;
 using HotelManagement.Infrastructure.Identity;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -52,5 +53,9 @@ public static class DependencyInjection
 
         builder.Services.AddSingleton(TimeProvider.System);
         builder.Services.AddTransient<IIdentityService, IdentityService>();
+
+        builder.Services.Configure<CloudinaryOptions>(
+            builder.Configuration.GetSection(CloudinaryOptions.SectionName));
+        builder.Services.AddHttpClient<ICloudinaryImageService, CloudinaryImageService>();
     }
 }

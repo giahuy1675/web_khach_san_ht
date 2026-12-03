@@ -5,6 +5,12 @@
 @Password=Administrator1!
 @BearerToken=<YourToken>
 
+### Delete an unassigned amenity group by ID
+DELETE {{Web_HostAddress}}/api/Amenities/groups/1
+Authorization: Bearer {{BearerToken}}
+
+###
+
 # POST Users Register
 POST {{Web_HostAddress}}/api/Users/Register
 Content-Type: application/json
@@ -149,6 +155,7 @@ Authorization: Bearer {{BearerToken}}
 @RoomTypeId=1
 @ManagedRoomTypeId=<ID returned by the room type create request>
 @AmenityId=<ID returned by the amenity create request>
+@AmenityGroupId=<ID returned by the amenity group create request>
 @BookingId=1
 @BookingRoomId=1
 @RoomId=1
@@ -344,6 +351,72 @@ Authorization: Bearer {{AdminToken}}
 
 ###
 
+### List reusable amenity groups (Administrator)
+GET {{Web_HostAddress}}/api/Amenities/groups
+Authorization: Bearer {{AdminToken}}
+
+###
+
+### Get a group (Administrator)
+GET {{Web_HostAddress}}/api/Amenities/groups/{{AmenityGroupId}}
+Authorization: Bearer {{AdminToken}}
+
+###
+
+### Create a group with details (Administrator)
+POST {{Web_HostAddress}}/api/Amenities/groups
+Authorization: Bearer {{AdminToken}}
+Content-Type: application/json
+
+{
+  "name": "Không gian phòng",
+  "iconName": "door",
+  "items": [
+    { "id": null, "name": "Ban công" },
+    { "id": null, "name": "Phòng khách" }
+  ]
+}
+
+###
+
+### Replace a group's details (supply existing detail IDs to keep them)
+PUT {{Web_HostAddress}}/api/Amenities/groups/{{AmenityGroupId}}
+Authorization: Bearer {{AdminToken}}
+Content-Type: application/json
+
+{
+  "name": "Không gian phòng",
+  "iconName": "door",
+  "items": [
+    { "id": {{AmenityId}}, "name": "Ban công" },
+    { "id": null, "name": "Phòng khách" }
+  ]
+}
+
+###
+
+### Assign groups to a room type
+PUT {{Web_HostAddress}}/api/RoomTypes/{{ManagedRoomTypeId}}/amenity-groups
+Authorization: Bearer {{AdminToken}}
+Content-Type: application/json
+
+{
+  "groupIds": [{{AmenityGroupId}}]
+}
+
+###
+
+### Delete a group after removing it from all room types
+DELETE {{Web_HostAddress}}/api/Amenities/groups
+Authorization: Bearer {{AdminToken}}
+Content-Type: application/json
+
+{
+  "category": "Không gian phòng"
+}
+
+###
+
 ### Create an amenity (Administrator)
 POST {{Web_HostAddress}}/api/Amenities
 Authorization: Bearer {{AdminToken}}
@@ -370,7 +443,7 @@ Content-Type: application/json
 
 ###
 
-### Assign amenities to a room type, replacing its current list (Administrator)
+### Legacy assignment: selecting any amenity assigns its whole group
 PUT {{Web_HostAddress}}/api/RoomTypes/{{ManagedRoomTypeId}}/amenities
 Authorization: Bearer {{AdminToken}}
 Content-Type: application/json
@@ -392,7 +465,7 @@ Content-Type: application/json
 
 ###
 
-### Delete an unused amenity (Administrator; remove it from room types first)
+### Delete an amenity (the group must retain at least one detail)
 DELETE {{Web_HostAddress}}/api/Amenities/{{AmenityId}}
 Authorization: Bearer {{AdminToken}}
 

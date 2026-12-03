@@ -2,21 +2,22 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { ApiError } from "@/shared/lib/apiClient";
+import { ApiError, getApiErrorMessage } from "@/shared/lib/apiClient";
 import { clearAuthSession, getAuthSessionToken } from "@/shared/lib/authSession";
 import useAppNotification from "@/shared/hooks/useAppNotification";
 import {
-  createAmenity as createAmenityRequest,
-  deleteAmenity as deleteAmenityRequest,
-  getAmenities,
-  updateAmenity as updateAmenityRequest,
+  deleteAmenityGroup as deleteAmenityGroupRequest,
+  getAmenityGroups,
+  saveAmenityGroup as saveAmenityGroupRequest,
 } from "../services/amenitiesService";
-import type { AmenityInput, ManagedAmenity } from "../types";
+import { getManagedRoomTypes } from "../services/roomTypesService";
+import type { AmenityGroupInput, ManagedAmenityGroup, ManagedRoomType } from "../types";
 
 export default function useAmenitiesManagement() {
   const router = useRouter();
   const notification = useAppNotification();
-  const [amenities, setAmenities] = useState<ManagedAmenity[]>([]);
+  const [groups, setGroups] = useState<ManagedAmenityGroup[]>([]);
+  const [roomTypes, setRoomTypes] = useState<ManagedRoomType[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [retryKey, setRetryKey] = useState(0);
@@ -33,8 +34,14 @@ export default function useAmenitiesManagement() {
       }
 
       try {
-        const result = await getAmenities(token);
-        if (isCurrent) setAmenities(result);
+        const [result, types] = await Promise.all([
+          getAmenityGroups(token),
+          getManagedRoomTypes(token, true),
+        ]);
+        if (isCurrent) {
+          setGroups(result);
+          setRoomTypes(types);
+        }
       } catch (error) {
         if (!isCurrent) return;
         if (error instanceof ApiError && error.status === 401) {
@@ -63,6 +70,7 @@ export default function useAmenitiesManagement() {
   async function runMutation(
     action: (token: string) => Promise<unknown>,
     message: string,
+    conflictMessage: string,
   ): Promise<boolean> {
     const token = getAuthSessionToken();
     if (!token) {
@@ -88,9 +96,9 @@ export default function useAmenitiesManagement() {
       }
       notification.error(
         error instanceof ApiError && error.status === 409
-          ? "Tiện nghi đang được gắn với hạng phòng. Hãy gỡ khỏi các hạng phòng trước khi xóa."
+          ? conflictMessage
           : error instanceof ApiError
-            ? error.message
+            ? getApiErrorMessage(error)
             : "Không thể lưu thay đổi tiện nghi.",
       );
       return false;
@@ -100,15 +108,22 @@ export default function useAmenitiesManagement() {
   }
 
   return {
-    amenities,
+    groups,
+    roomTypes,
     isLoading,
     isSaving,
     retry: () => setRetryKey((current) => current + 1),
-    createAmenity: (input: AmenityInput) =>
-      runMutation((token) => createAmenityRequest(token, input), "Đã thêm tiện nghi."),
-    updateAmenity: (id: number, input: AmenityInput) =>
-      runMutation((token) => updateAmenityRequest(token, id, input), "Đã cập nhật tiện nghi."),
-    deleteAmenity: (id: number) =>
-      runMutation((token) => deleteAmenityRequest(token, id), "Đã xóa tiện nghi."),
+    saveGroup: (id: number | null, input: AmenityGroupInput) =>
+      runMutation(
+        (token) => saveAmenityGroupRequest(token, id, input),
+        id === null ? "Đã thêm nhóm tiện nghi vào tab Chưa gán." : "Đã cập nhật nhóm tiện nghi.",
+        "Tiện nghi đã thay đổi. Hãy tải lại và thử lại.",
+      ),
+    deleteGroup: (id: number) =>
+      runMutation(
+        (token) => deleteAmenityGroupRequest(token, id),
+        "Đã xóa nhóm và các tiện nghi.",
+        "Có tiện nghi trong nhóm đang được gắn với hạng phòng. Hãy gỡ trước khi xóa.",
+      ),
   };
 }

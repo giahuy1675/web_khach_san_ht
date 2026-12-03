@@ -17,9 +17,13 @@ public interface IApplicationDbContext
 
     DbSet<RoomImage> RoomImages { get; }
 
+    DbSet<CloudinaryImage> CloudinaryImages { get; }
+
     DbSet<Amenity> Amenities { get; }
 
-    DbSet<RoomTypeAmenity> RoomTypeAmenities { get; }
+    DbSet<AmenityGroup> AmenityGroups { get; }
+
+    DbSet<RoomTypeAmenityGroup> RoomTypeAmenityGroups { get; }
 
     DbSet<Guest> Guests { get; }
 

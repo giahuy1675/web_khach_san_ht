@@ -27,7 +27,7 @@ public sealed class GetRoomTypesForManagementQueryHandler(IApplicationDbContext 
             .OrderBy(roomType => roomType.Name)
             .Select(roomType => new RoomTypeDto(
                 roomType.Id,
-                roomType.Code,
+                roomType.Id.ToString(),
                 roomType.Name,
                 roomType.Description,
                 roomType.BasePricePerNight,
@@ -40,15 +40,18 @@ public sealed class GetRoomTypesForManagementQueryHandler(IApplicationDbContext 
                 roomType.AllowsPets,
                 roomType.Rooms.Count,
                 roomType.IsActive,
-                roomType.Amenities
-                    .OrderBy(link => link.Amenity.Category)
-                    .ThenBy(link => link.Amenity.Name)
-                    .Select(link => new AmenityDto(
-                        link.Amenity.Id,
-                        link.Amenity.Category,
-                        link.Amenity.Name,
-                        link.Amenity.IconName))
-                    .ToList()))
+                roomType.AmenityGroups
+                    .SelectMany(link => link.AmenityGroup.Amenities)
+                    .OrderBy(amenity => amenity.AmenityGroup.Name)
+                    .ThenBy(amenity => amenity.Name)
+                    .Select(amenity => new AmenityDto(
+                        amenity.Id,
+                        amenity.AmenityGroup.Name,
+                        amenity.Name,
+                        amenity.IconName))
+                    .ToList(),
+                roomType.LegacyCode,
+                roomType.AmenityGroups.Select(link => link.AmenityGroupId).ToList()))
             .ToListAsync(cancellationToken);
     }
 }

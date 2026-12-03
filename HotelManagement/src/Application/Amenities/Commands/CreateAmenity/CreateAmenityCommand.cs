@@ -25,18 +25,22 @@ public sealed class CreateAmenityCommandHandler(IApplicationDbContext context)
         var categoryKey = category.ToLowerInvariant();
         var nameKey = name.ToLowerInvariant();
 
-        if (await context.Amenities.AnyAsync(
-                amenity => amenity.Category.ToLower() == categoryKey
-                    && amenity.Name.ToLower() == nameKey,
+        var matchingGroups = await context.AmenityGroups
+            .Where(item => item.Name.ToLower() == categoryKey)
+            .Take(2)
+            .ToListAsync(cancellationToken);
+        if (matchingGroups.Count > 1)
+            throw new ResourceConflictException("Multiple amenity groups have this name. Specify the group ID.");
+        var group = matchingGroups.SingleOrDefault();
+        if (group is not null && await context.Amenities.AnyAsync(
+                amenity => amenity.AmenityGroupId == group.Id && amenity.Name.ToLower() == nameKey,
                 cancellationToken))
-        {
-            throw new ResourceConflictException(
-                "An amenity with this name already exists in the category.");
-        }
+            throw new ResourceConflictException("An amenity with this name already exists in the category.");
 
+        group ??= new AmenityGroup { Name = category, IconName = NormalizeOptionalText(request.IconName) };
         var amenity = new Amenity
         {
-            Category = category,
+            AmenityGroup = group,
             Name = name,
             IconName = NormalizeOptionalText(request.IconName)
         };

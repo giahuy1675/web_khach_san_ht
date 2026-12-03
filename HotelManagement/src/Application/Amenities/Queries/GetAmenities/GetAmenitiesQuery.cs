@@ -17,11 +17,11 @@ public sealed class GetAmenitiesQueryHandler(IApplicationDbContext context)
     {
         return await context.Amenities
             .AsNoTracking()
-            .OrderBy(amenity => amenity.Category)
+            .OrderBy(amenity => amenity.AmenityGroup.Name)
             .ThenBy(amenity => amenity.Name)
             .Select(amenity => new AmenityDto(
                 amenity.Id,
-                amenity.Category,
+                amenity.AmenityGroup.Name,
                 amenity.Name,
                 amenity.IconName))
             .ToListAsync(cancellationToken);

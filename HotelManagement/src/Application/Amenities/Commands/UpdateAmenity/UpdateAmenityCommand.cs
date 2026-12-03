@@ -22,6 +22,7 @@ public sealed class UpdateAmenityCommandHandler(IApplicationDbContext context)
         CancellationToken cancellationToken)
     {
         var amenity = await context.Amenities
+            .Include(item => item.AmenityGroup)
             .FirstOrDefaultAsync(item => item.Id == request.Id, cancellationToken);
 
         if (amenity is null)
@@ -36,17 +37,30 @@ public sealed class UpdateAmenityCommandHandler(IApplicationDbContext context)
         var categoryKey = category.ToLowerInvariant();
         var nameKey = name.ToLowerInvariant();
 
+        var matchingGroups = await context.AmenityGroups
+            .Where(item => item.Name.ToLower() == categoryKey)
+            .Take(2)
+            .ToListAsync(cancellationToken);
+        if (matchingGroups.Count == 0)
+        {
+            throw new NotFoundException("Amenity group", $"Amenity group '{category}' was not found.");
+        }
+        var group = matchingGroups.Count == 1
+            ? matchingGroups[0]
+            : amenity.AmenityGroup.Name.ToLowerInvariant() == categoryKey
+                ? amenity.AmenityGroup
+                : throw new ResourceConflictException("Multiple amenity groups have this name. Specify the group ID.");
         if (await context.Amenities.AnyAsync(
-                item => item.Id != request.Id
-                    && item.Category.ToLower() == categoryKey
-                    && item.Name.ToLower() == nameKey,
+                item => item.Id != request.Id && item.AmenityGroupId == group.Id && item.Name.ToLower() == nameKey,
+                cancellationToken))
+            throw new ResourceConflictException("An amenity with this name already exists in the category.");
+        if (group.Id != amenity.AmenityGroupId && !await context.Amenities.AnyAsync(
+                item => item.AmenityGroupId == amenity.AmenityGroupId && item.Id != amenity.Id,
                 cancellationToken))
         {
-            throw new ResourceConflictException(
-                "An amenity with this name already exists in the category.");
+            throw new ResourceConflictException("A group must contain at least one amenity.");
         }
-
-        amenity.Category = category;
+        amenity.AmenityGroup = group;
         amenity.Name = name;
         amenity.IconName = string.IsNullOrWhiteSpace(request.IconName)
             ? null

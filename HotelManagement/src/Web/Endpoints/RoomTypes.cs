@@ -2,6 +2,7 @@ using HotelManagement.Application.Amenities.Models;
 using HotelManagement.Application.RoomTypes.Commands.CreateRoomType;
 using HotelManagement.Application.RoomTypes.Commands.DeactivateRoomType;
 using HotelManagement.Application.RoomTypes.Commands.SetRoomTypeAmenities;
+using HotelManagement.Application.RoomTypes.Commands.SetRoomTypeAmenityGroups;
 using HotelManagement.Application.RoomTypes.Commands.UpdateRoomType;
 using HotelManagement.Application.RoomTypes.Models;
 using HotelManagement.Application.RoomTypes.Queries.GetActiveRoomTypes;
@@ -38,6 +39,11 @@ public sealed class RoomTypes : IEndpointGroup
             .Produces(StatusCodes.Status409Conflict);
 
         groupBuilder.MapPut(SetRoomTypeAmenities, "{id:int}/amenities")
+            .RequireAuthorization()
+            .Produces(StatusCodes.Status400BadRequest)
+            .Produces(StatusCodes.Status404NotFound);
+
+        groupBuilder.MapPut(SetRoomTypeAmenityGroups, "{id:int}/amenity-groups")
             .RequireAuthorization()
             .Produces(StatusCodes.Status400BadRequest)
             .Produces(StatusCodes.Status404NotFound);
@@ -91,7 +97,6 @@ public sealed class RoomTypes : IEndpointGroup
     {
         var result = await sender.Send(
             new CreateRoomTypeCommand(
-                request.Code,
                 request.Name,
                 request.Description,
                 request.BasePricePerNight,
@@ -118,7 +123,6 @@ public sealed class RoomTypes : IEndpointGroup
         var result = await sender.Send(
             new UpdateRoomTypeCommand(
                 id,
-                request.Code,
                 request.Name,
                 request.Description,
                 request.BasePricePerNight,
@@ -150,6 +154,18 @@ public sealed class RoomTypes : IEndpointGroup
         return TypedResults.Ok(result);
     }
 
+    [EndpointSummary("Set amenity groups for a room type")]
+    [EndpointDescription("Replaces the assigned reusable amenity groups. Administrators only.")]
+    public static async Task<NoContent> SetRoomTypeAmenityGroups(
+        int id,
+        SetRoomTypeAmenityGroupsRequest request,
+        ISender sender,
+        CancellationToken cancellationToken)
+    {
+        await sender.Send(new SetRoomTypeAmenityGroupsCommand(id, request.GroupIds), cancellationToken);
+        return TypedResults.NoContent();
+    }
+
     [EndpointSummary("Deactivate a room type")]
     [EndpointDescription("Hides the room type from public searches without removing booking history. Administrators only.")]
     public static async Task<NoContent> DeactivateRoomType(
@@ -165,9 +181,6 @@ public sealed class RoomTypes : IEndpointGroup
 /// <summary>Fields required to create a room type.</summary>
 public sealed record CreateRoomTypeRequest
 {
-    [Required, StringLength(64)]
-    public required string Code { get; init; }
-
     [Required, StringLength(200)]
     public required string Name { get; init; }
 
@@ -201,9 +214,6 @@ public sealed record CreateRoomTypeRequest
 /// <summary>Replacement room type details used by administrators.</summary>
 public sealed record UpdateRoomTypeRequest
 {
-    [Required, StringLength(64)]
-    public required string Code { get; init; }
-
     [Required, StringLength(200)]
     public required string Name { get; init; }
 
@@ -241,4 +251,11 @@ public sealed record SetRoomTypeAmenitiesRequest
 {
     [Required, MaxLength(100)]
     public required int[] AmenityIds { get; init; }
+}
+
+/// <summary>Replacement amenity group IDs assigned to a room type.</summary>
+public sealed record SetRoomTypeAmenityGroupsRequest
+{
+    [Required, MaxLength(100)]
+    public required int[] GroupIds { get; init; }
 }

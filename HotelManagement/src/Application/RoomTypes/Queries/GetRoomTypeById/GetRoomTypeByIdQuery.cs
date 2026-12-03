@@ -19,7 +19,7 @@ public sealed class GetRoomTypeByIdQueryHandler(IApplicationDbContext context)
             .Where(item => item.Id == request.Id && item.IsActive)
             .Select(item => new RoomTypeDto(
                 item.Id,
-                item.Code,
+                item.Id.ToString(),
                 item.Name,
                 item.Description,
                 item.BasePricePerNight,
@@ -32,15 +32,18 @@ public sealed class GetRoomTypeByIdQueryHandler(IApplicationDbContext context)
                 item.AllowsPets,
                 item.Rooms.Count,
                 item.IsActive,
-                item.Amenities
-                    .OrderBy(link => link.Amenity.Category)
-                    .ThenBy(link => link.Amenity.Name)
-                    .Select(link => new AmenityDto(
-                        link.Amenity.Id,
-                        link.Amenity.Category,
-                        link.Amenity.Name,
-                        link.Amenity.IconName))
-                    .ToList()))
+                item.AmenityGroups
+                    .SelectMany(link => link.AmenityGroup.Amenities)
+                    .OrderBy(amenity => amenity.AmenityGroup.Name)
+                    .ThenBy(amenity => amenity.Name)
+                    .Select(amenity => new AmenityDto(
+                        amenity.Id,
+                        amenity.AmenityGroup.Name,
+                        amenity.Name,
+                        amenity.IconName))
+                    .ToList(),
+                item.LegacyCode,
+                item.AmenityGroups.Select(link => link.AmenityGroupId).ToList()))
             .FirstOrDefaultAsync(cancellationToken);
 
         return roomType

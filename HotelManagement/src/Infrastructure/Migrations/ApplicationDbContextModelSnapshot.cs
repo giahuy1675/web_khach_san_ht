@@ -30,10 +30,8 @@ namespace HotelManagement.Infrastructure.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
 
-                    b.Property<string>("Category")
-                        .IsRequired()
-                        .HasMaxLength(120)
-                        .HasColumnType("character varying(120)");
+                    b.Property<int>("AmenityGroupId")
+                        .HasColumnType("integer");
 
                     b.Property<string>("IconName")
                         .HasMaxLength(50)
@@ -46,7 +44,33 @@ namespace HotelManagement.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("AmenityGroupId");
+
                     b.ToTable("Amenities");
+                });
+
+            modelBuilder.Entity("HotelManagement.Domain.Entities.AmenityGroup", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("IconName")
+                        .HasMaxLength(50)
+                        .HasColumnType("character varying(50)");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasMaxLength(120)
+                        .HasColumnType("character varying(120)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name");
+
+                    b.ToTable("AmenityGroups");
                 });
 
             modelBuilder.Entity("HotelManagement.Domain.Entities.AnnualRatePlan", b =>
@@ -248,6 +272,47 @@ namespace HotelManagement.Infrastructure.Migrations
                         .IsUnique();
 
                     b.ToTable("BookingRoomNightlyRates");
+                });
+
+            modelBuilder.Entity("HotelManagement.Domain.Entities.CloudinaryImage", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<string>("AltText")
+                        .HasMaxLength(300)
+                        .HasColumnType("character varying(300)");
+
+                    b.Property<int>("DisplayOrder")
+                        .HasColumnType("integer");
+
+                    b.Property<int?>("OwnerId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("OwnerType")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("PublicId")
+                        .IsRequired()
+                        .HasMaxLength(500)
+                        .HasColumnType("character varying(500)");
+
+                    b.Property<string>("SecureUrl")
+                        .IsRequired()
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("PublicId")
+                        .IsUnique();
+
+                    b.HasIndex("OwnerType", "OwnerId", "DisplayOrder");
+
+                    b.ToTable("CloudinaryImages");
                 });
 
             modelBuilder.Entity("HotelManagement.Domain.Entities.DiscountCode", b =>
@@ -554,11 +619,6 @@ namespace HotelManagement.Infrastructure.Migrations
                         .HasMaxLength(150)
                         .HasColumnType("character varying(150)");
 
-                    b.Property<string>("Code")
-                        .IsRequired()
-                        .HasMaxLength(64)
-                        .HasColumnType("character varying(64)");
-
                     b.Property<DateTimeOffset>("Created")
                         .HasColumnType("timestamp with time zone");
 
@@ -578,6 +638,10 @@ namespace HotelManagement.Infrastructure.Migrations
 
                     b.Property<string>("LastModifiedBy")
                         .HasColumnType("text");
+
+                    b.Property<string>("LegacyCode")
+                        .HasMaxLength(64)
+                        .HasColumnType("character varying(64)");
 
                     b.Property<int>("MaxAdults")
                         .HasColumnType("integer");
@@ -600,25 +664,26 @@ namespace HotelManagement.Infrastructure.Migrations
 
                     b.HasKey("Id");
 
-                    b.HasIndex("Code")
+                    b.HasIndex("LegacyCode")
                         .IsUnique();
 
                     b.ToTable("RoomTypes");
                 });
 
-            modelBuilder.Entity("HotelManagement.Domain.Entities.RoomTypeAmenity", b =>
+            modelBuilder.Entity("HotelManagement.Domain.Entities.RoomTypeAmenityGroup", b =>
                 {
                     b.Property<int>("RoomTypeId")
                         .HasColumnType("integer");
 
-                    b.Property<int>("AmenityId")
+                    b.Property<int>("AmenityGroupId")
                         .HasColumnType("integer");
 
-                    b.HasKey("RoomTypeId", "AmenityId");
+                    b.HasKey("RoomTypeId", "AmenityGroupId");
 
-                    b.HasIndex("AmenityId");
+                    b.HasIndex("AmenityGroupId")
+                        .IsUnique();
 
-                    b.ToTable("RoomTypeAmenities");
+                    b.ToTable("RoomTypeAmenityGroups");
                 });
 
             modelBuilder.Entity("HotelManagement.Domain.Entities.SeasonDateRange", b =>
@@ -943,6 +1008,17 @@ namespace HotelManagement.Infrastructure.Migrations
                     b.ToTable("AspNetUserTokens", (string)null);
                 });
 
+            modelBuilder.Entity("HotelManagement.Domain.Entities.Amenity", b =>
+                {
+                    b.HasOne("HotelManagement.Domain.Entities.AmenityGroup", "AmenityGroup")
+                        .WithMany("Amenities")
+                        .HasForeignKey("AmenityGroupId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("AmenityGroup");
+                });
+
             modelBuilder.Entity("HotelManagement.Domain.Entities.Booking", b =>
                 {
                     b.HasOne("HotelManagement.Domain.Entities.DiscountCode", "DiscountCode")
@@ -1042,21 +1118,21 @@ namespace HotelManagement.Infrastructure.Migrations
                     b.Navigation("AnnualRatePlan");
                 });
 
-            modelBuilder.Entity("HotelManagement.Domain.Entities.RoomTypeAmenity", b =>
+            modelBuilder.Entity("HotelManagement.Domain.Entities.RoomTypeAmenityGroup", b =>
                 {
-                    b.HasOne("HotelManagement.Domain.Entities.Amenity", "Amenity")
+                    b.HasOne("HotelManagement.Domain.Entities.AmenityGroup", "AmenityGroup")
                         .WithMany("RoomTypes")
-                        .HasForeignKey("AmenityId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .HasForeignKey("AmenityGroupId")
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.HasOne("HotelManagement.Domain.Entities.RoomType", "RoomType")
-                        .WithMany("Amenities")
+                        .WithMany("AmenityGroups")
                         .HasForeignKey("RoomTypeId")
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.Navigation("Amenity");
+                    b.Navigation("AmenityGroup");
 
                     b.Navigation("RoomType");
                 });
@@ -1176,8 +1252,10 @@ namespace HotelManagement.Infrastructure.Migrations
                         .IsRequired();
                 });
 
-            modelBuilder.Entity("HotelManagement.Domain.Entities.Amenity", b =>
+            modelBuilder.Entity("HotelManagement.Domain.Entities.AmenityGroup", b =>
                 {
+                    b.Navigation("Amenities");
+
                     b.Navigation("RoomTypes");
                 });
 
@@ -1222,7 +1300,7 @@ namespace HotelManagement.Infrastructure.Migrations
 
             modelBuilder.Entity("HotelManagement.Domain.Entities.RoomType", b =>
                 {
-                    b.Navigation("Amenities");
+                    b.Navigation("AmenityGroups");
 
                     b.Navigation("Images");
 

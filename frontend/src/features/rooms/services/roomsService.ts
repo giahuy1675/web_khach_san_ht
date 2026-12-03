@@ -10,7 +10,16 @@ function mapRoomDto(dto: RoomDto): Room {
     maxGuests: dto.maxOccupancy,
     highlights: dto.highlights,
     gallery: dto.gallery,
+    hasDetailPage: true,
   };
+}
+
+function isRoomAmenity(value: unknown): value is PublicRoomTypeDto["amenities"][number] {
+  if (typeof value !== "object" || value === null) return false;
+  const amenity = value as Record<string, unknown>;
+  return typeof amenity.id === "number"
+    && typeof amenity.name === "string"
+    && (typeof amenity.iconName === "string" || amenity.iconName === null);
 }
 
 function isPublicRoomTypeDto(value: unknown): value is PublicRoomTypeDto {
@@ -22,25 +31,30 @@ function isPublicRoomTypeDto(value: unknown): value is PublicRoomTypeDto {
   return (
     typeof roomType.id === "number" &&
     typeof roomType.code === "string" &&
+    (typeof roomType.legacyCode === "string" || roomType.legacyCode === null) &&
     typeof roomType.name === "string" &&
     typeof roomType.description === "string" &&
     typeof roomType.areaSqm === "number" &&
     typeof roomType.bedType === "string" &&
     typeof roomType.viewType === "string" &&
-    typeof roomType.maxOccupancy === "number"
+    typeof roomType.maxOccupancy === "number" &&
+    Array.isArray(roomType.amenities) &&
+    roomType.amenities.every(isRoomAmenity)
   );
 }
 
 function mapPublicRoomTypeDto(dto: PublicRoomTypeDto): Room {
-  const staticContent = roomRecords.find((room) => room.roomId === dto.code);
+  const staticContent = roomRecords.find((room) => room.roomId === dto.legacyCode);
 
   return {
-    id: dto.code,
+    id: dto.legacyCode ?? dto.code,
     name: dto.name,
     description: dto.description,
     maxGuests: dto.maxOccupancy,
     highlights: [dto.viewType, dto.bedType, `${dto.areaSqm} m²`],
     gallery: staticContent?.gallery,
+    amenities: dto.amenities,
+    hasDetailPage: Boolean(staticContent),
   };
 }
 

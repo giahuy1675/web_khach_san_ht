@@ -2,6 +2,8 @@ using HotelManagement.Application.Common.Exceptions;
 using HotelManagement.Application.Rooms.Commands.CreateRoom;
 using HotelManagement.Application.Rooms.Queries.GetAssignableRooms;
 using HotelManagement.Application.RoomTypes.Commands.CreateRoomType;
+using HotelManagement.Application.RoomTypes.Commands.UpdateRoomType;
+using HotelManagement.Application.RoomTypes.Queries.GetRoomTypeById;
 using HotelManagement.Domain.Constants;
 using HotelManagement.Domain.Entities;
 using HotelManagement.Domain.Enums;
@@ -16,6 +18,8 @@ public sealed class RoomManagementTests : TestBase
         await TestApp.RunAsAdministratorAsync();
 
         var roomType = await TestApp.SendAsync(CreateRoomType());
+        roomType.Code.ShouldBe(roomType.Id.ToString());
+        roomType.LegacyCode.ShouldBeNull();
         var room = await TestApp.SendAsync(
             new CreateRoomCommand("601", 6, roomType.Id, "Near the elevator."));
 
@@ -34,7 +38,6 @@ public sealed class RoomManagementTests : TestBase
 
         var roomType = new RoomType
         {
-            Code = $"TEST-{Guid.NewGuid():N}",
             Name = "Assignable room test",
             Description = "Room type used by the assignment test.",
             BasePricePerNight = 180m,
@@ -100,6 +103,22 @@ public sealed class RoomManagementTests : TestBase
     }
 
     [Test]
+    public async Task RoomTypeCodeRemainsStableWhenNameChanges()
+    {
+        await TestApp.RunAsAdministratorAsync();
+        var created = await TestApp.SendAsync(CreateRoomType());
+        var updated = await TestApp.SendAsync(new UpdateRoomTypeCommand(
+            created.Id, "Renamed room", created.Description, created.BasePricePerNight,
+            created.AreaSqm, created.BedType, created.ViewType, created.MaxAdults,
+            created.MaxChildren, created.MaxOccupancy, created.AllowsPets, true));
+
+        updated.Code.ShouldBe(created.Id.ToString());
+        var reloaded = await TestApp.SendAsync(new GetRoomTypeByIdQuery(created.Id));
+        reloaded.Code.ShouldBe(created.Id.ToString());
+        reloaded.Name.ShouldBe("Renamed room");
+    }
+
+    [Test]
     public async Task ReceptionistCannotCreateRoomType()
     {
         await TestApp.RunAsUserAsync(
@@ -113,7 +132,6 @@ public sealed class RoomManagementTests : TestBase
 
     private static CreateRoomTypeCommand CreateRoomType() =>
         new(
-            Code: $"TEST-{Guid.NewGuid():N}",
             Name: "Test room type",
             Description: "Created by the room management functional test.",
             BasePricePerNight: 180m,

@@ -28,6 +28,8 @@ function isManagedRoomType(value: unknown): value is ManagedRoomType {
     && typeof roomType.isActive === "boolean"
     && Array.isArray(roomType.amenities)
     && roomType.amenities.every(isManagedAmenity)
+    && Array.isArray(roomType.amenityGroupIds)
+    && roomType.amenityGroupIds.every((id: unknown) => typeof id === "number")
   );
 }
 
@@ -109,4 +111,16 @@ export async function setRoomTypeAmenities(
   }
 
   return payload;
+}
+
+export async function setRoomTypeAmenityGroups(
+  token: string,
+  id: number,
+  groupIds: number[],
+): Promise<void> {
+  await apiClient.request(`api/RoomTypes/${id}/amenity-groups`, {
+    method: "PUT",
+    body: { groupIds },
+    token,
+  });
 }

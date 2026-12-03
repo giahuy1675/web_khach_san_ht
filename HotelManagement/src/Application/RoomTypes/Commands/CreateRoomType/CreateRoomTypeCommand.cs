@@ -1,4 +1,3 @@
-using HotelManagement.Application.Common.Exceptions;
 using HotelManagement.Application.Common.Interfaces;
 using HotelManagement.Application.Common.Security;
 using HotelManagement.Application.RoomTypes.Models;
@@ -9,7 +8,6 @@ namespace HotelManagement.Application.RoomTypes.Commands.CreateRoomType;
 
 [Authorize(Roles = Roles.Administrator)]
 public sealed record CreateRoomTypeCommand(
-    string Code,
     string Name,
     string Description,
     decimal BasePricePerNight,
@@ -28,17 +26,8 @@ public sealed class CreateRoomTypeCommandHandler(IApplicationDbContext context)
         CreateRoomTypeCommand request,
         CancellationToken cancellationToken)
     {
-        var code = request.Code.Trim().ToLowerInvariant();
-        if (await context.RoomTypes.AnyAsync(
-                roomType => roomType.Code.ToLower() == code,
-                cancellationToken))
-        {
-            throw new ResourceConflictException("A room type with this code already exists.");
-        }
-
         var roomType = new RoomType
         {
-            Code = code,
             Name = request.Name.Trim(),
             Description = request.Description.Trim(),
             BasePricePerNight = request.BasePricePerNight,
@@ -62,7 +51,6 @@ public sealed class CreateRoomTypeCommandValidator : AbstractValidator<CreateRoo
 {
     public CreateRoomTypeCommandValidator()
     {
-        RuleFor(command => command.Code).NotEmpty().MaximumLength(64);
         RuleFor(command => command.Name).NotEmpty().MaximumLength(200);
         RuleFor(command => command.Description).NotEmpty().MaximumLength(2000);
         RuleFor(command => command.BasePricePerNight).GreaterThan(0);

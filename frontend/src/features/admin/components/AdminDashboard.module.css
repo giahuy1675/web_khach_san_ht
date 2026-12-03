@@ -191,6 +191,42 @@
   width: 100%;
 }
 
+.statusFilter {
+  display: inline-flex;
+  height: auto;
+  align-items: center;
+  gap: 7px;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  padding: 5px 8px;
+  color: #404448;
+  line-height: 1.4;
+}
+
+.statusFilter:hover {
+  background: #f5f6f7;
+  color: #202124;
+}
+
+.statusFilterActive,
+.statusFilterActive:hover {
+  border-color: #c7c9cc;
+  background: #f1f2f3;
+  color: #202124;
+}
+
+.statusFilter:focus-visible {
+  outline: 2px solid #343a40;
+  outline-offset: 2px;
+}
+
+.statusFilterDot {
+  width: 8px;
+  height: 8px;
+  flex: 0 0 auto;
+  border-radius: 50%;
+}
+
 .floorList {
   display: grid;
   gap: 14px;

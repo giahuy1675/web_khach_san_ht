@@ -8,6 +8,7 @@ import {
   CalendarOutlined,
   DollarOutlined,
   HomeOutlined,
+  PictureOutlined,
   TeamOutlined,
 } from "@ant-design/icons";
 import { ConfigProvider, Menu, Modal } from "antd";
@@ -49,6 +50,11 @@ const items: MenuItem[] = [
           {
             key: "/admin/tien-nghi",
             label: "Tiện nghi",
+          },
+          {
+            key: "/admin/hinh-anh",
+            label: "Thư viện ảnh",
+            icon: <PictureOutlined />,
           },
         ],
       },
@@ -98,6 +104,11 @@ const adminPages = [
     path: "/admin/tien-nghi",
     title: "Tiện nghi",
     description: "Quản lý danh mục tiện nghi và gán tiện nghi cho hạng phòng.",
+  },
+  {
+    path: "/admin/hinh-anh",
+    title: "Thư viện ảnh",
+    description: "Quản lý ảnh dùng chung của khách sạn; ảnh phòng nằm trong form quản lý tương ứng.",
   },
   {
     path: "/admin/gia-theo-mua",

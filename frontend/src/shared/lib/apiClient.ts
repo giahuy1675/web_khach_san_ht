@@ -54,7 +54,10 @@ export const apiClient = {
       Accept: "application/json",
     });
 
-    if (options.body !== undefined) {
+    if (
+      options.body !== undefined
+      && !(typeof FormData !== "undefined" && options.body instanceof FormData)
+    ) {
       headers.set("Content-Type", "application/json");
     }
 
@@ -63,7 +66,12 @@ export const apiClient = {
     }
 
     const url = getApiUrl(path);
-    const body = options.body === undefined ? undefined : JSON.stringify(options.body);
+    const body =
+      options.body === undefined
+        ? undefined
+        : typeof FormData !== "undefined" && options.body instanceof FormData
+          ? options.body
+          : JSON.stringify(options.body);
     let response: Response;
 
     try {

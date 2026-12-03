@@ -2,7 +2,7 @@ namespace HotelManagement.Domain.Entities;
 
 public class RoomType : BaseAuditableEntity
 {
-    public string Code { get; set; } = string.Empty;
+    public string? LegacyCode { get; set; }
 
     public string Name { get; set; } = string.Empty;
 
@@ -30,5 +30,5 @@ public class RoomType : BaseAuditableEntity
 
     public IList<RoomImage> Images { get; private set; } = new List<RoomImage>();
 
-    public IList<RoomTypeAmenity> Amenities { get; private set; } = new List<RoomTypeAmenity>();
+    public IList<RoomTypeAmenityGroup> AmenityGroups { get; private set; } = new List<RoomTypeAmenityGroup>();
 }

@@ -44,6 +44,7 @@ export default function RoomsTable({
     disabled: status === "Occupied",
   }));
   const columns: TableProps<ManagedRoom>["columns"] = [
+    { title: "Mã phòng", dataIndex: "id", key: "id", width: 100 },
     {
       title: "Số phòng",
       dataIndex: "roomNumber",

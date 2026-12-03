@@ -21,9 +21,13 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<RoomImage> RoomImages => Set<RoomImage>();
 
+    public DbSet<CloudinaryImage> CloudinaryImages => Set<CloudinaryImage>();
+
     public DbSet<Amenity> Amenities => Set<Amenity>();
 
-    public DbSet<RoomTypeAmenity> RoomTypeAmenities => Set<RoomTypeAmenity>();
+    public DbSet<AmenityGroup> AmenityGroups => Set<AmenityGroup>();
+
+    public DbSet<RoomTypeAmenityGroup> RoomTypeAmenityGroups => Set<RoomTypeAmenityGroup>();
 
     public DbSet<Guest> Guests => Set<Guest>();
 

@@ -1,11 +1,14 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { Card, Empty, Space, Tag, Typography } from "antd";
 import type { AnnualRatePlan, ManagedRoomType } from "../types";
 
 type AnnualRatePlanOverviewProps = {
   plan: AnnualRatePlan;
   roomTypes: ManagedRoomType[];
+  compact?: boolean;
+  extra?: ReactNode;
 };
 
 const currencyFormatter = new Intl.NumberFormat("vi-VN", {
@@ -21,27 +24,29 @@ function formatDate(value: string): string {
 export default function AnnualRatePlanOverview({
   plan,
   roomTypes,
+  compact = false,
+  extra,
 }: AnnualRatePlanOverviewProps) {
   return (
     <Card
       title={`Phiên bản ${plan.version}`}
-      extra={plan.publishedAt ? new Date(plan.publishedAt).toLocaleDateString("vi-VN") : null}
+      extra={extra ?? (plan.publishedAt ? new Date(plan.publishedAt).toLocaleDateString("vi-VN") : null)}
     >
-      <Space direction="vertical" size="middle" style={{ width: "100%" }}>
+      <Space orientation="vertical" size="middle" style={{ width: "100%" }}>
         {plan.seasons.map((season) => {
           const rates = new Map(
             season.roomTypeRates.map((rate) => [rate.roomTypeId, rate.pricePerNight]),
           );
           return (
             <Card key={season.id} size="small" title={season.name}>
-              <Space wrap style={{ marginBottom: 12 }}>
+              <Space wrap style={{ marginBottom: compact ? 0 : 12 }}>
                 {season.dateRanges.map((range) => (
                   <Tag key={`${range.startDate}:${range.endDate}`}>
                     {formatDate(range.startDate)} – {formatDate(range.endDate)}
                   </Tag>
                 ))}
               </Space>
-              {roomTypes.length === 0 ? (
+              {compact ? null : roomTypes.length === 0 ? (
                 <Empty description="Chưa có hạng phòng đang kinh doanh." image={Empty.PRESENTED_IMAGE_SIMPLE} />
               ) : (
                 <div

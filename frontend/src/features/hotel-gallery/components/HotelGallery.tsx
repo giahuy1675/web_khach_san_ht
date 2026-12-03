@@ -4,10 +4,12 @@ import Image from "next/image";
 import { useRef } from "react";
 import { galleryContent } from "@/config/gallery";
 import useLoopCarousel from "@/shared/hooks/useLoopCarousel";
+import useHotelGalleryImages from "../hooks/useHotelGalleryImages";
 import styles from "./HotelGallery.module.css";
 
 export default function HotelGallery() {
-  const { images, label, viewLibraryLabel, viewLibraryHref, previousLabel, nextLabel } = galleryContent;
+  const { label, viewLibraryLabel, viewLibraryHref, previousLabel, nextLabel } = galleryContent;
+  const images = useHotelGalleryImages();
   const count = images.length;
   const trackRef = useRef<HTMLUListElement>(null);
   const { active, isDragging, prev, next, goTo } = useLoopCarousel(trackRef, count);

@@ -11,12 +11,20 @@ export type RoomDto = {
 export type PublicRoomTypeDto = {
   id: number;
   code: string;
+  legacyCode: string | null;
   name: string;
   description: string;
   areaSqm: number;
   bedType: string;
   viewType: string;
   maxOccupancy: number;
+  amenities: RoomAmenity[];
+};
+
+export type RoomAmenity = {
+  id: number;
+  name: string;
+  iconName: string | null;
 };
 
 export type Room = {
@@ -26,4 +34,6 @@ export type Room = {
   maxGuests: number;
   highlights: string[];
   gallery?: string[];
+  amenities?: RoomAmenity[];
+  hasDetailPage?: boolean;
 };
