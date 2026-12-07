@@ -19,6 +19,7 @@ export type PublicRoomTypeDto = {
   viewType: string;
   maxOccupancy: number;
   amenities: RoomAmenity[];
+  imageUrls: string[];
 };
 
 export type RoomAmenity = {

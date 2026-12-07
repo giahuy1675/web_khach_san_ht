@@ -101,6 +101,14 @@
   pointer-events: none;
 }
 
+.imagePlaceholder {
+  display: grid;
+  width: 100%;
+  height: 100%;
+  place-items: center;
+  color: #555;
+}
+
 .slide,
 .slideActive {
   object-fit: cover;

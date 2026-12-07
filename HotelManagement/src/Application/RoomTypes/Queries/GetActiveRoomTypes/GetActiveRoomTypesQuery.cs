@@ -1,6 +1,7 @@
 using HotelManagement.Application.Amenities.Models;
 using HotelManagement.Application.Common.Interfaces;
 using HotelManagement.Application.RoomTypes.Models;
+using HotelManagement.Domain.Enums;
 
 namespace HotelManagement.Application.RoomTypes.Queries.GetActiveRoomTypes;
 
@@ -43,7 +44,15 @@ public sealed class GetActiveRoomTypesQueryHandler(IApplicationDbContext context
                         amenity.IconName))
                     .ToList(),
                 roomType.LegacyCode,
-                roomType.AmenityGroups.Select(link => link.AmenityGroupId).ToList()))
+                roomType.AmenityGroups.Select(link => link.AmenityGroupId).ToList())
+            {
+                ImageUrls = context.CloudinaryImages
+                    .Where(image => image.OwnerType == ImageOwnerType.RoomType && image.OwnerId == roomType.Id)
+                    .OrderBy(image => image.DisplayOrder)
+                    .ThenBy(image => image.Id)
+                    .Select(image => image.SecureUrl)
+                    .ToList()
+            })
             .ToListAsync(cancellationToken);
     }
 }

@@ -1,5 +1,6 @@
 using HotelManagement.Application.Amenities.Models;
 using HotelManagement.Domain.Entities;
+using System.Text.Json.Serialization;
 
 namespace HotelManagement.Application.RoomTypes.Models;
 
@@ -23,6 +24,10 @@ public sealed record RoomTypeDto(
     string? LegacyCode,
     IReadOnlyList<int> AmenityGroupIds)
 {
+    /// <summary>Public image URLs in display order.</summary>
+    [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+    public IReadOnlyList<string>? ImageUrls { get; init; }
+
     public static RoomTypeDto FromEntity(RoomType roomType) => new(
         roomType.Id,
         roomType.Id.ToString(),

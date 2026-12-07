@@ -9,7 +9,6 @@ function mapRoomDto(dto: RoomDto): Room {
     description: dto.description,
     maxGuests: dto.maxOccupancy,
     highlights: dto.highlights,
-    gallery: dto.gallery,
     hasDetailPage: true,
   };
 }
@@ -39,7 +38,9 @@ function isPublicRoomTypeDto(value: unknown): value is PublicRoomTypeDto {
     typeof roomType.viewType === "string" &&
     typeof roomType.maxOccupancy === "number" &&
     Array.isArray(roomType.amenities) &&
-    roomType.amenities.every(isRoomAmenity)
+    roomType.amenities.every(isRoomAmenity) &&
+    Array.isArray(roomType.imageUrls) &&
+    roomType.imageUrls.every((url: unknown) => typeof url === "string")
   );
 }
 
@@ -52,7 +53,7 @@ function mapPublicRoomTypeDto(dto: PublicRoomTypeDto): Room {
     description: dto.description,
     maxGuests: dto.maxOccupancy,
     highlights: [dto.viewType, dto.bedType, `${dto.areaSqm} m²`],
-    gallery: staticContent?.gallery,
+    gallery: dto.imageUrls,
     amenities: dto.amenities,
     hasDetailPage: Boolean(staticContent),
   };

@@ -12,13 +12,44 @@ using HotelManagement.Application.RoomTypes.Commands.CreateRoomType;
 using HotelManagement.Application.RoomTypes.Commands.SetRoomTypeAmenities;
 using HotelManagement.Application.RoomTypes.Commands.SetRoomTypeAmenityGroups;
 using HotelManagement.Application.RoomTypes.Queries.GetActiveRoomTypes;
+using HotelManagement.Application.RoomTypes.Queries.GetRoomTypeById;
 using HotelManagement.Domain.Constants;
 using HotelManagement.Domain.Entities;
+using HotelManagement.Domain.Enums;
 
 namespace HotelManagement.Application.FunctionalTests.RoomTypes;
 
 public sealed class AmenityManagementTests : TestBase
 {
+    [Test]
+    public async Task PublicRoomTypesReturnOnlyTheirOwnImagesInDisplayOrder()
+    {
+        await TestApp.RunAsAdministratorAsync();
+        var first = await TestApp.SendAsync(CreateRoomType());
+        var second = await TestApp.SendAsync(CreateRoomType() with { Name = "Room without images" });
+        await TestApp.AddAsync(new CloudinaryImage
+        {
+            OwnerType = ImageOwnerType.RoomType, OwnerId = first.Id,
+            PublicId = "test-later", SecureUrl = "https://example.com/later.jpg", DisplayOrder = 2
+        });
+        await TestApp.AddAsync(new CloudinaryImage
+        {
+            OwnerType = ImageOwnerType.RoomType, OwnerId = first.Id,
+            PublicId = "test-first", SecureUrl = "https://example.com/first.jpg", DisplayOrder = 1
+        });
+        await TestApp.AddAsync(new CloudinaryImage
+        {
+            OwnerType = ImageOwnerType.Room, OwnerId = first.Id,
+            PublicId = "test-room", SecureUrl = "https://example.com/physical-room.jpg", DisplayOrder = 0
+        });
+
+        var rooms = await TestApp.SendAsync(new GetActiveRoomTypesQuery());
+        var expected = new[] { "https://example.com/first.jpg", "https://example.com/later.jpg" };
+        rooms.Single(item => item.Id == first.Id).ImageUrls.ShouldBe(expected);
+        rooms.Single(item => item.Id == second.Id).ImageUrls.ShouldBeEmpty();
+        (await TestApp.SendAsync(new GetRoomTypeByIdQuery(first.Id))).ImageUrls.ShouldBe(expected);
+    }
+
     [Test]
     public async Task AdministratorCanManageAmenitiesAndAssignThemToRoomType()
     {

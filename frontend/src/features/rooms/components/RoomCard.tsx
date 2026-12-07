@@ -25,7 +25,7 @@ export default function RoomCard({
   allowTitleWrap = false,
   variant = "default",
 }: RoomCardProps) {
-  const gallery = room.gallery && room.gallery.length > 0 ? room.gallery : homeContent.rooms.gallery;
+  const gallery = room.gallery ?? [];
   const [activeIndex, setActiveIndex] = useState(0);
   const roomHref = `${roomsPageContent.href}/${room.id}`;
   const goTo = (step: number) =>
@@ -45,38 +45,45 @@ export default function RoomCard({
             sizes="(max-width: 900px) 85vw, 568px"
           />
         ))}
-        <button
-          className={`${styles.arrow} ${styles.arrowPrev}`}
-          type="button"
-          aria-label={`${room.name}: ảnh trước`}
-          onClick={() => goTo(-1)}
-        >
-          <svg viewBox="0 0 16 16" aria-hidden="true">
-            <path d="m10 3-5 5 5 5" />
-          </svg>
-        </button>
-        <button
-          className={`${styles.arrow} ${styles.arrowNext}`}
-          type="button"
-          aria-label={`${room.name}: ảnh tiếp theo`}
-          onClick={() => goTo(1)}
-        >
-          <svg viewBox="0 0 16 16" aria-hidden="true">
-            <path d="m6 3 5 5-5 5" />
-          </svg>
-        </button>
-        <div className={styles.dots}>
-          {gallery.map((src, index) => (
+        {gallery.length === 0 ? (
+          <span className={styles.imagePlaceholder}>{roomsPageContent.list.imageUnavailable}</span>
+        ) : null}
+        {gallery.length > 1 ? (
+          <>
             <button
-              key={src}
-              className={index === activeIndex ? styles.dotActive : styles.dot}
+              className={`${styles.arrow} ${styles.arrowPrev}`}
               type="button"
-              aria-label={`${room.name}: ảnh ${index + 1}`}
-              aria-current={index === activeIndex}
-              onClick={() => setActiveIndex(index)}
-            />
-          ))}
-        </div>
+              aria-label={`${room.name}: ảnh trước`}
+              onClick={() => goTo(-1)}
+            >
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <path d="m10 3-5 5 5 5" />
+              </svg>
+            </button>
+            <button
+              className={`${styles.arrow} ${styles.arrowNext}`}
+              type="button"
+              aria-label={`${room.name}: ảnh tiếp theo`}
+              onClick={() => goTo(1)}
+            >
+              <svg viewBox="0 0 16 16" aria-hidden="true">
+                <path d="m6 3 5 5-5 5" />
+              </svg>
+            </button>
+            <div className={styles.dots}>
+              {gallery.map((src, index) => (
+                <button
+                  key={src}
+                  className={index === activeIndex ? styles.dotActive : styles.dot}
+                  type="button"
+                  aria-label={`${room.name}: ảnh ${index + 1}`}
+                  aria-current={index === activeIndex}
+                  onClick={() => setActiveIndex(index)}
+                />
+              ))}
+            </div>
+          </>
+        ) : null}
       </figure>
       <div className={styles.cardContent}>
         <h3 className={allowTitleWrap ? styles.titleWrap : undefined}>{room.name}</h3>

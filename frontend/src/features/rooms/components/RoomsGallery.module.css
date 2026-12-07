@@ -41,7 +41,26 @@
   background: #ece9e5;
 }
 
-.slide img {
+.singleSlide,
+.placeholder {
+  position: relative;
+  width: min(1125px, 59cqw);
+  aspect-ratio: 2 / 1;
+  margin: 0 auto;
+  overflow: hidden;
+  background: #ece9e5;
+}
+
+.placeholder {
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  color: #555;
+  text-align: center;
+}
+
+.slide img,
+.singleSlide img {
   object-fit: cover;
   user-select: none;
   -webkit-user-drag: none;
@@ -108,6 +127,12 @@
   }
 
   .slide {
+    aspect-ratio: 4 / 3;
+  }
+
+  .singleSlide,
+  .placeholder {
+    width: 88cqw;
     aspect-ratio: 4 / 3;
   }
 

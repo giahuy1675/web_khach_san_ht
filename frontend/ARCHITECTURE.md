@@ -162,7 +162,7 @@ tsconfig.json
 - Mỗi nhóm chỉ gán cho tối đa một hạng phòng và xuất hiện trong tab tương ứng; nhóm mới nằm trong tab chưa gán. Không thể xóa nhóm đang được sử dụng. Migration sao chép nhóm từng được dùng chung để bảo toàn chi tiết của từng hạng phòng.
 - Danh sách phòng và tiện nghi hiển thị ID làm mã nội bộ; mã phòng khác với số phòng.
 - Mã hạng phòng là ID số do backend tạo khi lưu và không đổi theo tên. Mã chữ cũ được lưu riêng để giữ đường dẫn phòng tĩnh hiện có; các hạng phòng mới chưa có trang chi tiết tĩnh tương ứng.
-- Danh sách phòng đọc public room types và tiện nghi từ `GET /api/RoomTypes`; route chi tiết vẫn dùng dữ liệu tĩnh để giữ static export. Ảnh hạng phòng chỉ hiển thị khi có ảnh tĩnh tương ứng; ảnh quản trị chưa có API công khai.
+- Trang chủ, danh sách và trang chi tiết phòng lấy ảnh hạng phòng từ `GET /api/RoomTypes`, theo thứ tự quản trị; không có ảnh thì hiển thị thông báo thay vì ảnh demo. Route chi tiết và nội dung khác vẫn dùng dữ liệu tĩnh để giữ static export.
 - Nội dung, SEO, menu và liên hệ đặt trong `config/` hoặc `data/`, không hardcode trong JSX.
 - Màu, font và spacing dùng token trong `styles/tokens.css`; component mới ưu tiên utility Tailwind.
 - TypeScript bật `strict`; không dùng `any`. Component nên nhỏ hơn khoảng 150 dòng và chỉ có một trách nhiệm.

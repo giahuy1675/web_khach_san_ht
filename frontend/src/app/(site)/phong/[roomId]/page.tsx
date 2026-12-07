@@ -2,11 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import {
   getRooms,
-  RecommendedRooms,
-  RoomAmenities,
-  RoomDetailIntro,
-  RoomsBreadcrumb,
-  RoomsGallery,
+  RoomDetailContent,
 } from "@/features/rooms";
 
 type RoomPageProps = {
@@ -47,12 +43,6 @@ export default async function RoomDetailPage({ params }: RoomPageProps) {
   const otherRooms = rooms.filter((item) => item.id !== room.id);
 
   return (
-    <>
-      <RoomsBreadcrumb currentLabel={room.name} />
-      <RoomsGallery />
-      <RoomDetailIntro room={room} />
-      <RoomAmenities />
-      <RecommendedRooms rooms={otherRooms} />
-    </>
+    <RoomDetailContent room={room} otherRooms={otherRooms} />
   );
 }
