@@ -234,7 +234,7 @@ export default function AdminShell({ children }: AdminShellProps) {
     adminPages.find(
       (page) =>
         pathname === page.path
-        || (page.path !== "/admin" && pathname.startsWith(page.path)),
+        || (page.path !== "/admin" && pathname.startsWith(`${page.path}/`)),
     ) ?? adminPages[0];
 
   return (
@@ -248,8 +248,8 @@ export default function AdminShell({ children }: AdminShellProps) {
         components: {
           Menu: {
             itemHoverColor: "#343a40",
-            itemSelectedBg: "#f1f2f3",
-            itemSelectedColor: "#202124",
+            itemSelectedBg: "#eee5d9",
+            itemSelectedColor: "#5e4328",
           },
         },
       }}

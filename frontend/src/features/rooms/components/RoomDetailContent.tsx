@@ -5,6 +5,7 @@ import type { Room } from "../types";
 import RecommendedRooms from "./RecommendedRooms";
 import RoomAmenities from "./RoomAmenities";
 import RoomDetailIntro from "./RoomDetailIntro";
+import RoomRules from "./RoomRules";
 import RoomsBreadcrumb from "./RoomsBreadcrumb";
 import RoomsGallery from "./RoomsGallery";
 
@@ -22,6 +23,7 @@ export default function RoomDetailContent({ room, otherRooms }: { room: Room; ot
       <RoomsGallery images={images} roomName={room.name} isLoading={isLoading} error={error} />
       <RoomDetailIntro room={room} />
       <RoomAmenities />
+      <RoomRules />
       <RecommendedRooms rooms={recommendations} />
     </>
   );

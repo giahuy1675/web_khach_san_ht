@@ -163,8 +163,10 @@ tsconfig.json
 - Danh sách phòng và tiện nghi hiển thị ID làm mã nội bộ; mã phòng khác với số phòng.
 - Mã hạng phòng là ID số do backend tạo khi lưu và không đổi theo tên. Mã chữ cũ được lưu riêng để giữ đường dẫn phòng tĩnh hiện có; các hạng phòng mới chưa có trang chi tiết tĩnh tương ứng.
 - Trang chủ, danh sách và trang chi tiết phòng lấy ảnh hạng phòng từ `GET /api/RoomTypes`, theo thứ tự quản trị; không có ảnh thì hiển thị thông báo thay vì ảnh demo. Route chi tiết và nội dung khác vẫn dùng dữ liệu tĩnh để giữ static export.
+- Quy định chung trên trang chi tiết phòng được cấu hình tĩnh trong `config/roomsPage.ts`, không lưu database.
 - Nội dung, SEO, menu và liên hệ đặt trong `config/` hoặc `data/`, không hardcode trong JSX.
 - Màu, font và spacing dùng token trong `styles/tokens.css`; component mới ưu tiên utility Tailwind.
+- Font tiêu đề thương hiệu ưu tiên Times New Roman để dấu tiếng Việt hiển thị đầy đủ.
 - TypeScript bật `strict`; không dùng `any`. Component nên nhỏ hơn khoảng 150 dòng và chỉ có một trách nhiệm.
 
 ## Thêm feature mới

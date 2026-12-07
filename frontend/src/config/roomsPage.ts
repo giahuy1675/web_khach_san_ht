@@ -20,6 +20,15 @@ export const roomsPageContent = {
     learnMoreLabel: "Tìm hiểu thêm",
     bookHref: "/#lien-he",
     amenitiesTitle: "Phòng này có những dịch vụ gì?",
+    rules: {
+      title: "Quy định phòng",
+      items: [
+        { id: "check-in", label: "Nhận phòng sau 2:00 PM" },
+        { id: "check-out", label: "Trả phòng: 11:00 AM" },
+        { id: "smoking", label: "Không hút thuốc" },
+        { id: "pets", label: "Không mang thú cưng" },
+      ],
+    },
     recommendedTitle: "Các phòng được đề xuất khác",
     recommendedPrevLabel: "Phòng trước",
     recommendedNextLabel: "Phòng tiếp theo",

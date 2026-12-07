@@ -49,6 +49,11 @@
   background: transparent;
 }
 
+.navigation :global(.ant-menu-item-selected) {
+  box-shadow: inset 4px 0 #9c7851;
+  font-weight: 600;
+}
+
 .sidebarNote {
   margin: 20px 12px 0;
   color: #70757a;

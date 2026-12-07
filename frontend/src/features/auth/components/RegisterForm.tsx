@@ -7,6 +7,7 @@ import { ApiError } from "@/shared/lib/apiClient";
 import useAppNotification from "@/shared/hooks/useAppNotification";
 import { getAuthErrorMessage, registerCustomer } from "../services/authService";
 import RegistrationProfileFields, { type RegistrationProfileValues } from "./RegistrationProfileFields";
+import PasswordToggle from "./PasswordToggle";
 import styles from "./AuthForm.module.css";
 
 const initialProfile: RegistrationProfileValues = {
@@ -163,21 +164,5 @@ export default function RegisterForm() {
         </>
       )}
     </>
-  );
-}
-
-function PasswordToggle({ visible, onToggle }: { visible: boolean; onToggle: () => void }) {
-  return (
-    <button
-      className={styles.passwordToggle}
-      type="button"
-      aria-label={visible ? authContent.passwordHide : authContent.passwordShow}
-      onClick={onToggle}
-    >
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M2.5 12s3.4-6.5 9.5-6.5 9.5 6.5 9.5 6.5-3.4 6.5-9.5 6.5S2.5 12 2.5 12Z" />
-        <circle cx="12" cy="12" r="2.7" />
-      </svg>
-    </button>
   );
 }

@@ -1,6 +1,7 @@
 import Image from "next/image";
 import { homeContent } from "@/config/home";
 import HeroFeaturedRoom from "./HeroFeaturedRoom";
+import HotelStars from "./HotelStars";
 import styles from "./HomeIntro.module.css";
 
 export default function HomeIntro() {
@@ -20,11 +21,7 @@ export default function HomeIntro() {
         <h1 id="home-title" className={styles.title}>
           {homeContent.intro.title}
         </h1>
-        <div className={styles.stars} aria-label="Khách sạn 5 sao">
-          {Array.from({ length: 5 }).map((_, index) => (
-            <span key={index} aria-hidden="true">✦</span>
-          ))}
-        </div>
+        <HotelStars />
         <div className={styles.featuredSlot}>
           <HeroFeaturedRoom />
         </div>

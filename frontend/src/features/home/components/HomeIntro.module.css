@@ -49,12 +49,22 @@
 
 .stars {
   display: flex;
-  gap: 7px;
+  gap: 2px;
   margin-top: 24px;
-  color: #9facc4;
-  font-family: var(--font-sans);
-  font-size: 19px;
-  line-height: 1;
+  color: #b49a72;
+}
+
+.halfStar {
+  position: relative;
+  display: block;
+  width: 32px;
+  height: 32px;
+}
+
+.halfStarFill {
+  position: absolute;
+  inset: 0 50% 0 0;
+  overflow: hidden;
 }
 
 .visual {
