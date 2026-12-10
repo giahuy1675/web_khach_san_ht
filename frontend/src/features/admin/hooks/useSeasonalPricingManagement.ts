@@ -83,38 +83,68 @@ export default function useSeasonalPricingManagement() {
   async function runRatePlanMutation(
     action: (token: string) => Promise<AnnualRatePlan>,
     successText: string,
-  ): Promise<boolean> {
+    refresh = true,
+  ): Promise<AnnualRatePlan | null> {
     const token = getAuthSessionToken();
     if (!token) {
       router.replace("/dang-nhap");
-      return false;
+      return null;
     }
 
     setIsSaving(true);
     try {
-      await action(token);
+      const plan = await action(token);
       notification.success(successText);
-      setRetryKey((current) => current + 1);
-      return true;
+      if (refresh) setRetryKey((current) => current + 1);
+      return plan;
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) {
         clearAuthSession();
         router.replace("/dang-nhap");
-        return false;
+        return null;
       }
       if (error instanceof ApiError && error.status === 403) {
         router.replace("/");
-        return false;
+        return null;
       }
       notification.error(
         error instanceof ApiError
           ? getApiErrorMessage(error)
           : "Không thể lưu lịch giá theo mùa.",
       );
-      return false;
+      return null;
     } finally {
       setIsSaving(false);
     }
+  }
+
+  async function saveDraft(seasons: RoomRateSeasonInput[]): Promise<boolean> {
+    const savedDraft = await runRatePlanMutation(
+      (token) => saveAnnualRatePlanDraft(token, year, seasons),
+      `Đã lưu bản nháp giá cho năm ${year}.`,
+      false,
+    );
+    if (!savedDraft) return false;
+
+    setRatePlan((current) => ({
+      year: savedDraft.year,
+      publishedPlan: current?.publishedPlan ?? null,
+      draftPlan: savedDraft,
+    }));
+    setSummaries((current) => {
+      const existing = current.find((summary) => summary.year === savedDraft.year);
+      const updatedSummary: AnnualRatePlanSummary = {
+        year: savedDraft.year,
+        publishedVersion: existing?.publishedVersion ?? ratePlan?.publishedPlan?.version ?? null,
+        draftVersion: savedDraft.version,
+        lastModified: new Date().toISOString(),
+      };
+      return [
+        ...current.filter((summary) => summary.year !== savedDraft.year),
+        updatedSummary,
+      ].sort((first, second) => first.year - second.year);
+    });
+    return true;
   }
 
   return {
@@ -126,11 +156,7 @@ export default function useSeasonalPricingManagement() {
     isLoading,
     isSaving,
     retry: () => setRetryKey((current) => current + 1),
-    saveDraft: (seasons: RoomRateSeasonInput[]) =>
-      runRatePlanMutation(
-        (token) => saveAnnualRatePlanDraft(token, year, seasons),
-        `Đã lưu bản nháp giá cho năm ${year}.`,
-      ),
+    saveDraft,
     publishDraft: () =>
       runRatePlanMutation(
         (token) => publishAnnualRatePlan(token, year),

@@ -8,6 +8,8 @@ import useAppNotification from "@/shared/hooks/useAppNotification";
 import {
   deleteCloudinaryImage,
   getManagedCloudinaryImages,
+  replaceCloudinaryImage as replaceCloudinaryImageRequest,
+  setPrimaryCloudinaryImage as setPrimaryCloudinaryImageRequest,
   uploadCloudinaryImage,
   type ImageOwnerType,
   type ManagedCloudinaryImage,
@@ -25,7 +27,7 @@ export default function useCloudinaryOwnerImages(
     error: string | null;
   } | null>(null);
   const [altText, setAltText] = useState("");
-  const [isUploading, setIsUploading] = useState(false);
+  const [isMutating, setIsMutating] = useState(false);
   const [retryKey, setRetryKey] = useState(0);
   const requestKey = `${ownerType}:${ownerId ?? "none"}:${retryKey}`;
 
@@ -84,7 +86,7 @@ export default function useCloudinaryOwnerImages(
       router.replace("/dang-nhap");
       return;
     }
-    setIsUploading(true);
+    setIsMutating(true);
     try {
       for (const file of files) {
         await uploadCloudinaryImage(token, ownerType, ownerId, file, altText.trim());
@@ -101,7 +103,51 @@ export default function useCloudinaryOwnerImages(
       );
       setRetryKey((current) => current + 1);
     } finally {
-      setIsUploading(false);
+      setIsMutating(false);
+    }
+  }
+
+  async function setPrimaryImage(id: number) {
+    const token = getAuthSessionToken();
+    if (!token) {
+      router.replace("/dang-nhap");
+      return;
+    }
+
+    setIsMutating(true);
+    try {
+      await setPrimaryCloudinaryImageRequest(token, id);
+      notification.success("Đã đặt ảnh chính.");
+      setRetryKey((current) => current + 1);
+    } catch (error) {
+      notification.error(
+        error instanceof ApiError ? getApiErrorMessage(error) : "Không thể đặt ảnh chính.",
+      );
+      setRetryKey((current) => current + 1);
+    } finally {
+      setIsMutating(false);
+    }
+  }
+
+  async function replaceImage(id: number, file: File) {
+    const token = getAuthSessionToken();
+    if (!token) {
+      router.replace("/dang-nhap");
+      return;
+    }
+
+    setIsMutating(true);
+    try {
+      await replaceCloudinaryImageRequest(token, id, file);
+      notification.success("Đã thay ảnh tại vị trí đã chọn.");
+      setRetryKey((current) => current + 1);
+    } catch (error) {
+      notification.error(
+        error instanceof ApiError ? getApiErrorMessage(error) : "Không thể thay ảnh.",
+      );
+      setRetryKey((current) => current + 1);
+    } finally {
+      setIsMutating(false);
     }
   }
 
@@ -111,6 +157,7 @@ export default function useCloudinaryOwnerImages(
       router.replace("/dang-nhap");
       return;
     }
+    setIsMutating(true);
     try {
       await deleteCloudinaryImage(token, id);
       notification.success("Đã xóa ảnh khỏi Cloudinary.");
@@ -119,6 +166,8 @@ export default function useCloudinaryOwnerImages(
       notification.error(
         error instanceof ApiError ? getApiErrorMessage(error) : "Không thể xóa ảnh.",
       );
+    } finally {
+      setIsMutating(false);
     }
   }
 
@@ -128,8 +177,10 @@ export default function useCloudinaryOwnerImages(
     altText,
     setAltText,
     isLoading: result?.key !== requestKey,
-    isUploading,
+    isMutating,
     uploadFiles,
+    setPrimaryImage,
+    replaceImage,
     removeImage,
     retry: () => setRetryKey((current) => current + 1),
   };

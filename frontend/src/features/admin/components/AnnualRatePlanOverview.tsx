@@ -2,6 +2,7 @@
 
 import type { ReactNode } from "react";
 import { Card, Empty, Space, Tag, Typography } from "antd";
+import { sortDateRanges } from "../dateRanges";
 import type { AnnualRatePlan, ManagedRoomType } from "../types";
 
 type AnnualRatePlanOverviewProps = {
@@ -40,7 +41,7 @@ export default function AnnualRatePlanOverview({
           return (
             <Card key={season.id} size="small" title={season.name}>
               <Space wrap style={{ marginBottom: compact ? 0 : 12 }}>
-                {season.dateRanges.map((range) => (
+                {sortDateRanges(season.dateRanges).map((range) => (
                   <Tag key={`${range.startDate}:${range.endDate}`}>
                     {formatDate(range.startDate)} – {formatDate(range.endDate)}
                   </Tag>

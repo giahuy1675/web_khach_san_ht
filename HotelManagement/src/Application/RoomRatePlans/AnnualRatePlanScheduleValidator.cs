@@ -10,6 +10,7 @@ public static class AnnualRatePlanScheduleValidator
         IReadOnlyList<RoomRateSeasonInput> seasons)
     {
         var failures = new List<ValidationFailure>();
+        var dateRanges = new List<(string SeasonName, SeasonDateRangeInput Range)>();
         if (year < 1 || year > 9998)
         {
             failures.Add(new ValidationFailure(nameof(year), "Year must be between 1 and 9998."));
@@ -38,9 +39,45 @@ public static class AnnualRatePlanScheduleValidator
                     nameof(seasons),
                     $"Season '{season.Name}' contains an invalid room-type price."));
             }
+
+            foreach (var range in season.DateRanges)
+            {
+                if (range.StartDate > range.EndDate)
+                {
+                    failures.Add(new ValidationFailure(
+                        nameof(seasons),
+                        $"Date ranges for '{season.Name}' must start on or before they end."));
+                    continue;
+                }
+
+                dateRanges.Add((season.Name, range));
+            }
         }
 
+        ValidateNoOverlappingRanges(dateRanges, failures);
         return failures;
+    }
+
+    private static void ValidateNoOverlappingRanges(
+        IReadOnlyList<(string SeasonName, SeasonDateRangeInput Range)> ranges,
+        ICollection<ValidationFailure> failures)
+    {
+        var orderedRanges = ranges
+            .OrderBy(item => item.Range.StartDate)
+            .ToList();
+
+        for (var index = 1; index < orderedRanges.Count; index++)
+        {
+            var previous = orderedRanges[index - 1];
+            var current = orderedRanges[index];
+            if (current.Range.StartDate <= previous.Range.EndDate)
+            {
+                failures.Add(new ValidationFailure(
+                    nameof(ranges),
+                    $"Date ranges for '{current.SeasonName}' overlap with '{previous.SeasonName}'."));
+                return;
+            }
+        }
     }
 
     public static IReadOnlyList<ValidationFailure> Validate(

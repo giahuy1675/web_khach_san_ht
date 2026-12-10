@@ -61,6 +61,9 @@ src/
 │   │   │   ├── RoomTypesManagement.tsx
 │   │   │   ├── RoomTypesTable.tsx
 │   │   │   ├── RoomTypeEditorDrawer.tsx
+│   │   │   ├── RoomTypeGeneralFields.tsx
+│   │   │   ├── RoomTypeAmenitiesTab.tsx
+│   │   │   ├── RoomTypeSeasonalPricingTab.tsx
 │   │   │   ├── AmenitiesManagement.tsx
 │   │   │   ├── AmenityEditorDrawer.tsx
 │   │   │   ├── BookingsManagement.tsx
@@ -69,9 +72,12 @@ src/
 │   │   │   ├── BookingRoomAssignmentModal.tsx
 │   │   │   ├── StaffManagement.tsx
 │   │   │   ├── SeasonalPricingManagement.tsx
+│   │   │   ├── AnnualRateSeasonTab.tsx
+│   │   ├── data/seasonNameSuggestions.ts # Tên mùa và khoảng ngày gợi ý theo năm
 │   │   ├── CloudinaryImagesManagement.tsx
 │   │   │   ├── AnnualRatePlanEditor.tsx
 │   │   │   └── AnnualRatePlanOverview.tsx
+│   │   ├── dateRanges.ts            # Sắp xếp khoảng ngày theo ngày ISO
 │   │   ├── hooks/
 │   │   │   ├── useRoomsManagement.ts
 │   │   │   ├── useRoomTypesManagement.ts
@@ -79,6 +85,7 @@ src/
 │   │   │   ├── useBookingsManagement.ts
 │   │   │   ├── useBookingCreation.ts
 │   │   │   ├── useSeasonalPricingManagement.ts
+│   │   │   ├── useRoomTypeSeasonalPricing.ts
 │   │   │   └── useStaffManagement.ts
 │   │   ├── services/roomsService.ts
 │   │   ├── services/roomTypesService.ts
@@ -156,10 +163,17 @@ tsconfig.json
 - Feature `auth` dùng API đăng nhập Identity và đăng ký Customer kèm hồ sơ khách (họ tên, quốc tịch, điện thoại, ngày sinh); access token chỉ được lưu trong session của tab hiện tại.
 - Feature `admin` xác minh vai trò qua `GET /api/Users/me`; frontend role check chỉ điều khiển giao diện, API quản trị vẫn phải tự bảo vệ bằng authorization.
 - Admin hiện quản lý phòng, hạng phòng, tiện nghi, ảnh Cloudinary, đặt phòng, lịch giá theo mùa và tài khoản lễ tân qua API. Tải ảnh qua API backend; backend kiểm tra loại/dung lượng, ký yêu cầu Cloudinary và lưu `public_id`/URL trong PostgreSQL. Ảnh hạng phòng được quản lý ngay trong form hạng phòng, ảnh phòng trong form phòng; trang thư viện ảnh riêng chỉ quản lý ảnh dùng chung của khách sạn. Xóa ảnh sẽ xóa asset trên Cloudinary và metadata. Lịch giá được lưu thành bản nháp theo năm và chỉ thay lịch đang áp dụng sau khi quản trị viên kích hoạt; đặt phòng lưu lại giá từng đêm để giữ nguyên lịch sử và hiển thị bảng phân tích giá. Đặt phòng tại quầy bắt đầu ở trạng thái chờ xác nhận; nhân viên xác nhận và xếp phòng bằng các thao tác hiện có. Không hiển thị thao tác khóa/xóa nhân viên vì backend chưa hỗ trợ.
-- Backend đọc `Cloudinary:CloudName`, `Cloudinary:ApiKey` và `Cloudinary:ApiSecret` từ cấu hình bảo mật/User Secrets hoặc Azure Key Vault; không đặt secret ở biến `NEXT_PUBLIC_*`. Ảnh thư viện công khai tải từ `GET /api/HotelImages/gallery`; trang web vẫn dùng ảnh tĩnh dự phòng khi backend chưa có ảnh hoặc không kết nối được.
+- Backend đọc `Cloudinary:CloudName`, `Cloudinary:ApiKey` và `Cloudinary:ApiSecret` từ cấu hình bảo mật/User Secrets hoặc Azure Key Vault; không đặt secret ở biến `NEXT_PUBLIC_*`. Ảnh thư viện công khai tải từ `GET /api/HotelImages/gallery`; trang web vẫn dùng ảnh tĩnh dự phòng khi backend chưa có ảnh hoặc không kết nối được. Trong trình quản lý ảnh, ảnh đầu tiên theo `DisplayOrder` là ảnh chính; quản trị viên có thể đặt ảnh khác làm ảnh chính hoặc thay ảnh tại đúng vị trí hiện tại.
 - Menu quản trị dùng Ant Design `Menu` dạng inline trong sidebar, có nhóm chức năng; `AntdRegistry` được bọc ở root layout để SSR styles hoạt động với App Router. Thông báo thao tác dùng `useAppNotification` và `NotificationProvider` chung để thống nhất vị trí, thời lượng và giao diện; cảnh báo cần lưu lại trong ngữ cảnh form vẫn hiển thị inline.
 - Tiện nghi được quản lý theo nhóm có biểu tượng và danh sách chi tiết; tên chi tiết trong cùng nhóm không được trùng không phân biệt hoa/thường. Nhóm mới cần ít nhất một tiện nghi.
 - Mỗi nhóm chỉ gán cho tối đa một hạng phòng và xuất hiện trong tab tương ứng; nhóm mới nằm trong tab chưa gán. Không thể xóa nhóm đang được sử dụng. Migration sao chép nhóm từng được dùng chung để bảo toàn chi tiết của từng hạng phòng.
+- Form sửa hạng phòng chia theo tab thông tin chung, tiện nghi, giá theo mùa và hình ảnh; tab tiện nghi hiển thị nhóm và tiện nghi đang chọn, tab giá đọc lịch năm đã kích hoạt theo đúng hạng phòng.
+- Khoảng ngày trong lịch giá dùng ngày ISO `YYYY-MM-DD` không kèm múi giờ; form hiển thị `DD/MM/YYYY` và các khoảng được sắp xếp theo ngày bắt đầu.
+- Khoảng ngày áp dụng giữa các mùa không được chồng lấn; form cảnh báo trước khi gửi và backend từ chối bản nháp bị trùng ngày.
+- Form lịch giá hiển thị mỗi mùa trong một tab riêng; khi thêm mùa, tab mới tự được chọn.
+- Lưu bản nháp giá không đóng drawer chỉnh sửa hoặc đổi tab mùa hiện tại; dữ liệu trả về được cập nhật tại chỗ để tiếp tục nhập.
+- Tên mùa có thể chọn từ danh sách gợi ý hoặc nhập/chỉnh sửa tự do; mùa mới ưu tiên gợi ý chưa dùng.
+- Chọn tên mùa có cấu hình sẽ tự điền khoảng ngày mặc định theo năm đang chỉnh; khoảng ngày vẫn có thể sửa, còn Giỗ Tổ để trống để người dùng tự chọn.
 - Danh sách phòng và tiện nghi hiển thị ID làm mã nội bộ; mã phòng khác với số phòng.
 - Mã hạng phòng là ID số do backend tạo khi lưu và không đổi theo tên. Mã chữ cũ được lưu riêng để giữ đường dẫn phòng tĩnh hiện có; các hạng phòng mới chưa có trang chi tiết tĩnh tương ứng.
 - Trang chủ, danh sách và trang chi tiết phòng lấy ảnh hạng phòng từ `GET /api/RoomTypes`, theo thứ tự quản trị; không có ảnh thì hiển thị thông báo thay vì ảnh demo. Route chi tiết và nội dung khác vẫn dùng dữ liệu tĩnh để giữ static export.

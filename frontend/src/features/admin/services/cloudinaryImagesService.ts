@@ -74,3 +74,40 @@ export async function deleteCloudinaryImage(token: string, id: number): Promise<
     token,
   });
 }
+
+export async function setPrimaryCloudinaryImage(
+  token: string,
+  id: number,
+): Promise<ManagedCloudinaryImage> {
+  const payload = await apiClient.request(`api/HotelImages/${id}/primary`, {
+    method: "PUT",
+    token,
+  });
+
+  if (!isManagedCloudinaryImage(payload)) {
+    throw new ApiError("API trả về thông tin ảnh chính không đúng định dạng.", 502);
+  }
+
+  return payload;
+}
+
+export async function replaceCloudinaryImage(
+  token: string,
+  id: number,
+  file: File,
+): Promise<ManagedCloudinaryImage> {
+  const form = new FormData();
+  form.set("File", file);
+
+  const payload = await apiClient.request(`api/HotelImages/${id}/replace`, {
+    method: "PUT",
+    body: form,
+    token,
+  });
+
+  if (!isManagedCloudinaryImage(payload)) {
+    throw new ApiError("API trả về thông tin ảnh đã thay thế không đúng định dạng.", 502);
+  }
+
+  return payload;
+}

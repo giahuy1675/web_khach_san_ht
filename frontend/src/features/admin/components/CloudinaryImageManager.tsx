@@ -1,20 +1,29 @@
 "use client";
 
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import {
   Alert,
   Button,
   Card,
   Col,
   Empty,
+  Dropdown,
   Image,
   Input,
   Popconfirm,
   Row,
   Spin,
+  Tag,
   Typography,
 } from "antd";
-import { DeleteOutlined, UploadOutlined } from "@ant-design/icons";
+import {
+  DeleteOutlined,
+  MoreOutlined,
+  StarFilled,
+  StarOutlined,
+  SwapOutlined,
+  UploadOutlined,
+} from "@ant-design/icons";
 import useAppNotification from "@/shared/hooks/useAppNotification";
 import useCloudinaryOwnerImages from "../hooks/useCloudinaryOwnerImages";
 import type { ImageOwnerType } from "../services/cloudinaryImagesService";
@@ -32,6 +41,8 @@ export default function CloudinaryImageManager({
   title,
 }: CloudinaryImageManagerProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const [replacingImageId, setReplacingImageId] = useState<number | null>(null);
+  const [deletingImageId, setDeletingImageId] = useState<number | null>(null);
   const notification = useAppNotification();
   const {
     images,
@@ -39,34 +50,39 @@ export default function CloudinaryImageManager({
     altText,
     setAltText,
     isLoading,
-    isUploading,
+    isMutating,
     uploadFiles,
+    setPrimaryImage,
+    replaceImage,
     removeImage,
     retry,
   } = useCloudinaryOwnerImages(ownerType, ownerId);
 
   function handleFileChange(event: React.ChangeEvent<HTMLInputElement>) {
     const files = Array.from(event.target.files ?? []);
+    const imageId = replacingImageId;
     event.target.value = "";
     if (files.length === 0) return;
 
-    const invalidFile = files.find((file) =>
-      !["image/jpeg", "image/png", "image/webp"].includes(file.type)
-      || file.size > 10 * 1024 * 1024
-    );
+    const invalidFile = files.find((file) => !isValidImage(file));
     if (invalidFile) {
       notification.error("Chỉ chấp nhận ảnh JPG, PNG hoặc WebP, tối đa 10 MB mỗi ảnh.");
       return;
     }
 
-    void uploadFiles(files);
+    if (imageId !== null) {
+      setReplacingImageId(null);
+      void replaceImage(imageId, files[0]);
+    } else {
+      void uploadFiles(files);
+    }
   }
 
   return (
     <section className={styles.page} aria-label={title}>
       <Card title={title}>
         <Typography.Paragraph type="secondary">
-          Ảnh được tải lên hoặc xóa ngay, không phụ thuộc nút Lưu/Hủy. Mỗi ảnh tối đa 10 MB.
+          Ảnh đầu tiên là ảnh chính. Bạn có thể đặt ảnh bất kỳ làm ảnh chính hoặc thay ảnh ngay tại vị trí của nó. Mỗi ảnh tối đa 10 MB.
         </Typography.Paragraph>
         <div className={styles.uploadControls}>
           <Input
@@ -78,7 +94,7 @@ export default function CloudinaryImageManager({
           <input
             ref={fileInputRef}
             accept="image/jpeg,image/png,image/webp"
-            className={styles.fileInput}
+            hidden
             multiple
             type="file"
             onChange={handleFileChange}
@@ -86,8 +102,15 @@ export default function CloudinaryImageManager({
           <Button
             type="primary"
             icon={<UploadOutlined />}
-            loading={isUploading}
-            onClick={() => fileInputRef.current?.click()}
+            loading={isMutating}
+            disabled={isMutating}
+            onClick={() => {
+              setReplacingImageId(null);
+              if (fileInputRef.current) {
+                fileInputRef.current.multiple = true;
+                fileInputRef.current.click();
+              }
+            }}
           >
             Chọn ảnh tải lên
           </Button>
@@ -107,7 +130,7 @@ export default function CloudinaryImageManager({
           <Card><Empty description="Chưa có ảnh cho mục này." /></Card>
         ) : (
           <Row gutter={[16, 16]}>
-            {images.map((image) => (
+            {images.map((image, index) => (
               <Col key={image.id} xs={24} sm={12} lg={8} xl={6}>
                 <Card
                   cover={
@@ -120,19 +143,85 @@ export default function CloudinaryImageManager({
                   }
                   actions={[
                     <Popconfirm
-                      key="delete"
+                      key="image-actions"
                       title="Xóa ảnh này khỏi Cloudinary?"
                       description="Ảnh sẽ bị xóa vĩnh viễn khỏi Cloudinary."
                       okText="Xóa"
                       cancelText="Hủy"
-                      onConfirm={() => removeImage(image.id)}
+                      open={deletingImageId === image.id}
+                      onOpenChange={(open) => {
+                        if (!open) setDeletingImageId(null);
+                      }}
+                      onConfirm={() => {
+                        setDeletingImageId(null);
+                        void removeImage(image.id);
+                      }}
+                      onCancel={() => setDeletingImageId(null)}
+                      okButtonProps={{ loading: isMutating, disabled: isMutating }}
                     >
-                      <Button danger type="text" icon={<DeleteOutlined />}>Xóa ảnh</Button>
+                      <Dropdown
+                        trigger={["click"]}
+                        disabled={isMutating}
+                        menu={{
+                          items: [
+                            {
+                              key: "primary",
+                              label: "Đặt làm ảnh chính",
+                              icon: <StarOutlined />,
+                              disabled: index === 0,
+                            },
+                            {
+                              key: "replace",
+                              label: "Thay ảnh tại vị trí này",
+                              icon: <SwapOutlined />,
+                            },
+                            { type: "divider" },
+                            {
+                              key: "delete",
+                              label: "Xóa ảnh",
+                              icon: <DeleteOutlined />,
+                              danger: true,
+                            },
+                          ],
+                          onClick: ({ key }) => {
+                            if (key === "primary") {
+                              void setPrimaryImage(image.id);
+                            } else if (key === "replace") {
+                              setReplacingImageId(image.id);
+                              if (fileInputRef.current) {
+                                fileInputRef.current.value = "";
+                                fileInputRef.current.multiple = false;
+                                fileInputRef.current.click();
+                              }
+                            } else if (key === "delete") {
+                              setDeletingImageId(image.id);
+                            }
+                          },
+                        }}
+                      >
+                        <Button
+                          type="text"
+                          icon={<MoreOutlined />}
+                          aria-label={`Thao tác ảnh ${index + 1}`}
+                        >
+                          Thao tác
+                        </Button>
+                      </Dropdown>
                     </Popconfirm>,
                   ]}
                 >
                   <Card.Meta
-                    title={image.altText || "Chưa có mô tả"}
+                    title={
+                      <>
+                        Ảnh {index + 1}
+                        {index === 0 ? (
+                          <Tag color="gold" icon={<StarFilled />} style={{ marginInlineStart: 8 }}>
+                            Ảnh chính
+                          </Tag>
+                        ) : null}
+                        {image.altText ? ` · ${image.altText}` : ""}
+                      </>
+                    }
                     description={image.publicId}
                   />
                 </Card>
@@ -143,4 +232,9 @@ export default function CloudinaryImageManager({
       </Spin>
     </section>
   );
+}
+
+function isValidImage(file: File): boolean {
+  return ["image/jpeg", "image/png", "image/webp"].includes(file.type)
+    && file.size <= 10 * 1024 * 1024;
 }

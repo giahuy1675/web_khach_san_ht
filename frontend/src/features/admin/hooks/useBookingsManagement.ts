@@ -84,6 +84,7 @@ export default function useBookingsManagement(query: StaffBookingsQuery) {
   async function runMutation(
     action: (token: string) => Promise<unknown>,
     message: string,
+    onPriceChange?: (quote: AvailableRoomType) => void,
   ): Promise<boolean> {
     const token = getAuthSessionToken();
     if (!token) {
@@ -113,6 +114,7 @@ export default function useBookingsManagement(query: StaffBookingsQuery) {
         ? getPriceChangeQuote(error)
         : null;
       if (currentQuote) {
+        onPriceChange?.(currentQuote);
         setPriceChangeQuote(currentQuote);
         setErrorMessage("Giá phòng vừa thay đổi. Hãy xem lại mức giá mới bên dưới rồi xác nhận lại.");
         return false;
@@ -178,10 +180,14 @@ export default function useBookingsManagement(query: StaffBookingsQuery) {
       setErrorMessage("");
       return searchRoomAvailabilityRequest(search);
     },
-    createBooking: (input: CreateBookingInput) =>
+    createBooking: (
+      input: CreateBookingInput,
+      onPriceChange: (quote: AvailableRoomType) => void,
+    ) =>
       runMutation(
         (token) => createStaffBookingRequest(token, input),
         "Đã tạo đặt phòng chờ xác nhận.",
+        onPriceChange,
       ),
     changeBookingStatus: (id: number, status: BookingStatus) =>
       runMutation(

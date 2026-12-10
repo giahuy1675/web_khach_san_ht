@@ -61,6 +61,10 @@ export type RoomTypeUpdateInput = RoomTypeInput & {
   isActive: boolean;
 };
 
+export type RoomTypeEditorFormValues = RoomTypeUpdateInput & {
+  amenityGroupIds: number[];
+};
+
 export type RoomStatus = "Available" | "Occupied" | "Cleaning" | "Maintenance";
 
 export type ManagedRoomBooking = {

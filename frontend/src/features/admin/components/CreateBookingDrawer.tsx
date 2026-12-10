@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Alert, Button, Card, Drawer, Form, Space } from "antd";
 import CreateBookingFields from "./CreateBookingFields";
 import type {
@@ -19,7 +19,10 @@ type CreateBookingDrawerProps = {
   initialRoomNumber?: string;
   onCancel: () => void;
   onSearchAvailability: (query: RoomAvailabilitySearch) => Promise<AvailableRoomType[]>;
-  onCreateBooking: (input: CreateBookingInput) => Promise<boolean>;
+  onCreateBooking: (
+    input: CreateBookingInput,
+    onPriceChange: (quote: AvailableRoomType) => void,
+  ) => Promise<boolean>;
 };
 
 function toLocalDateString(date: Date): string {
@@ -59,16 +62,6 @@ export default function CreateBookingDrawer({
   const selectedRoomType = availableRoomTypes.find(
     (roomType) => roomType.roomTypeId === selectedRoomTypeId,
   );
-
-  useEffect(() => {
-    if (!priceChangeQuote) return;
-
-    setAvailableRoomTypes((current) => [
-      ...current.filter((roomType) => roomType.roomTypeId !== priceChangeQuote.roomTypeId),
-      priceChangeQuote,
-    ]);
-    form.setFieldValue("roomTypeId", priceChangeQuote.roomTypeId);
-  }, [form, priceChangeQuote]);
 
   function resetForm() {
     form.resetFields();
@@ -138,16 +131,25 @@ export default function CreateBookingDrawer({
     );
     if (!quote) return;
 
-    const saved = await onCreateBooking({
-      ...values,
-      roomTypeId: values.roomTypeId,
-      guestFullName: values.guestFullName.trim(),
-      guestPhoneNumber: values.guestPhoneNumber.trim(),
-      guestEmail: values.guestEmail?.trim() || null,
-      specialRequests: values.specialRequests?.trim() || null,
-      expectedTotalAmount: quote.totalPrice,
-      expectedPriceBreakdown: quote.priceBreakdown,
-    });
+    const saved = await onCreateBooking(
+      {
+        ...values,
+        roomTypeId: values.roomTypeId,
+        guestFullName: values.guestFullName.trim(),
+        guestPhoneNumber: values.guestPhoneNumber.trim(),
+        guestEmail: values.guestEmail?.trim() || null,
+        specialRequests: values.specialRequests?.trim() || null,
+        expectedTotalAmount: quote.totalPrice,
+        expectedPriceBreakdown: quote.priceBreakdown,
+      },
+      (updatedQuote) => {
+        setAvailableRoomTypes((current) => [
+          ...current.filter((roomType) => roomType.roomTypeId !== updatedQuote.roomTypeId),
+          updatedQuote,
+        ]);
+        form.setFieldValue("roomTypeId", updatedQuote.roomTypeId);
+      },
+    );
 
     if (saved) {
       resetForm();

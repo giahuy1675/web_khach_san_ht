@@ -160,6 +160,7 @@ Authorization: Bearer {{BearerToken}}
 @BookingRoomId=1
 @RoomId=1
 @ManagedRoomId=<ID returned by the room create request>
+@CloudinaryImageId=<ID returned by the image upload request>
 @CheckInDate=2027-02-20
 @CheckOutDate=2027-02-22
 
@@ -585,5 +586,25 @@ Content-Type: application/json
 ### Delete an unused physical room (Administrator)
 DELETE {{Web_HostAddress}}/api/Rooms/{{ManagedRoomId}}
 Authorization: Bearer {{AdminToken}}
+
+###
+
+### Set a room image as primary (Administrator)
+PUT {{Web_HostAddress}}/api/HotelImages/{{CloudinaryImageId}}/primary
+Authorization: Bearer {{AdminToken}}
+
+###
+
+### Replace a room image without changing its position (Administrator)
+PUT {{Web_HostAddress}}/api/HotelImages/{{CloudinaryImageId}}/replace
+Authorization: Bearer {{AdminToken}}
+Content-Type: multipart/form-data; boundary=WebBoundary
+
+--WebBoundary
+Content-Disposition: form-data; name="File"; filename="replacement.jpg"
+Content-Type: image/jpeg
+
+< ./replacement.jpg
+--WebBoundary--
 
 ###

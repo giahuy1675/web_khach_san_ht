@@ -19,7 +19,10 @@ export default function useBookingCreation() {
   const [errorMessage, setErrorMessage] = useState("");
   const [priceChangeQuote, setPriceChangeQuote] = useState<AvailableRoomType | null>(null);
 
-  async function createBooking(input: CreateBookingInput): Promise<boolean> {
+  async function createBooking(
+    input: CreateBookingInput,
+    onPriceChange: (quote: AvailableRoomType) => void,
+  ): Promise<boolean> {
     const token = getAuthSessionToken();
     if (!token) {
       router.replace("/dang-nhap");
@@ -48,6 +51,7 @@ export default function useBookingCreation() {
         ? getPriceChangeQuote(error)
         : null;
       if (currentQuote) {
+        onPriceChange(currentQuote);
         setPriceChangeQuote(currentQuote);
         setErrorMessage("Giá phòng vừa thay đổi. Hãy xem lại mức giá mới bên dưới rồi xác nhận lại.");
         return false;

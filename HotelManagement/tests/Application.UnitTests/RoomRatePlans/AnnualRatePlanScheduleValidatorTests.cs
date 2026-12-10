@@ -18,6 +18,25 @@ public sealed class AnnualRatePlanScheduleValidatorTests
     }
 
     [Test]
+    public void DraftValidationRejectsOverlappingDateRangesAcrossSeasons()
+    {
+        var failures = AnnualRatePlanScheduleValidator.ValidateDraft(
+            2027,
+            [
+                new RoomRateSeasonInput(
+                    "Ngày thường",
+                    [new SeasonDateRangeInput(new DateOnly(2027, 1, 1), new DateOnly(2027, 1, 31))],
+                    []),
+                new RoomRateSeasonInput(
+                    "Tết Dương lịch",
+                    [new SeasonDateRangeInput(new DateOnly(2027, 1, 31), new DateOnly(2027, 2, 2))],
+                    [])
+            ]);
+
+        failures.ShouldContain(failure => failure.ErrorMessage.Contains("overlap"));
+    }
+
+    [Test]
     public void CompleteScheduleMayUseMultipleRangesForOneSeason()
     {
         var failures = AnnualRatePlanScheduleValidator.Validate(

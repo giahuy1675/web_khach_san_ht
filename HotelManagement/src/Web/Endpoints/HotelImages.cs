@@ -34,6 +34,19 @@ public sealed class HotelImages : IEndpointGroup
             .RequireAuthorization(policy => policy.RequireRole(Roles.Administrator))
             .Produces(StatusCodes.Status204NoContent)
             .Produces(StatusCodes.Status404NotFound);
+
+        groupBuilder.MapPut(SetPrimaryImage, "{id:int}/primary")
+            .RequireAuthorization(policy => policy.RequireRole(Roles.Administrator))
+            .Produces<CloudinaryImageDto>(StatusCodes.Status200OK)
+            .Produces(StatusCodes.Status404NotFound);
+
+        groupBuilder.MapPut(ReplaceImage, "{id:int}/replace")
+            .RequireAuthorization(policy => policy.RequireRole(Roles.Administrator))
+            .DisableAntiforgery()
+            .Produces<CloudinaryImageDto>(StatusCodes.Status200OK)
+            .ProducesProblem(StatusCodes.Status400BadRequest)
+            .ProducesProblem(StatusCodes.Status413PayloadTooLarge)
+            .Produces(StatusCodes.Status404NotFound);
     }
 
     [EndpointSummary("List public hotel gallery images")]
@@ -121,6 +134,52 @@ public sealed class HotelImages : IEndpointGroup
         return TypedResults.NoContent();
     }
 
+    [EndpointSummary("Set an image as primary for its owner")]
+    public static async Task<Results<Ok<CloudinaryImageDto>, NotFound>> SetPrimaryImage(
+        int id,
+        ISender sender,
+        CancellationToken cancellationToken)
+    {
+        var image = await sender.Send(new SetPrimaryCloudinaryImageCommand(id), cancellationToken);
+        return TypedResults.Ok(image);
+    }
+
+    [EndpointSummary("Replace an image without changing its position")]
+    public static async Task<Results<Ok<CloudinaryImageDto>, BadRequest<string>, ProblemHttpResult, NotFound>> ReplaceImage(
+        int id,
+        [FromForm] ReplaceImageForm form,
+        ISender sender,
+        CancellationToken cancellationToken)
+    {
+        if (form.File is null || form.File.Length == 0)
+        {
+            return TypedResults.BadRequest("Vui lòng chọn một ảnh hợp lệ.");
+        }
+
+        if (form.File.Length > MaximumFileSize)
+        {
+            return TypedResults.Problem(
+                title: "Ảnh vượt quá dung lượng cho phép.",
+                detail: "Dung lượng tối đa cho mỗi ảnh là 10 MB.",
+                statusCode: StatusCodes.Status413PayloadTooLarge);
+        }
+
+        if (!AllowedContentTypes.Contains(form.File.ContentType))
+        {
+            return TypedResults.BadRequest("Chỉ chấp nhận ảnh JPG, PNG hoặc WebP.");
+        }
+
+        await using var stream = form.File.OpenReadStream();
+        var image = await sender.Send(
+            new ReplaceCloudinaryImageCommand(
+                id,
+                stream,
+                form.File.FileName,
+                form.File.ContentType),
+            cancellationToken);
+        return TypedResults.Ok(image);
+    }
+
     private static bool IsValidOwner(ImageOwnerType ownerType, int? ownerId) =>
         ownerType switch
         {
@@ -142,4 +201,12 @@ public sealed class UploadImageForm
 
     [StringLength(300)]
     public string? AltText { get; init; }
+}
+
+/// <summary>Image file used to replace an existing image while preserving its display position.</summary>
+public sealed class ReplaceImageForm
+{
+    /// <summary>The replacement image file.</summary>
+    [Required]
+    public required IFormFile File { get; init; }
 }

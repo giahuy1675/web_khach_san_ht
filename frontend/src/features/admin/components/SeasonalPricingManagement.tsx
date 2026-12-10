@@ -24,6 +24,7 @@ import type {
   RoomRateSeasonInput,
   SeasonalPricingFormValues,
 } from "../types";
+import { sortDateRanges } from "../dateRanges";
 import AnnualRatePlanEditor from "./AnnualRatePlanEditor";
 import AnnualRatePlanOverview from "./AnnualRatePlanOverview";
 import styles from "./SeasonalPricingManagement.module.css";
@@ -39,7 +40,7 @@ function toFormValues(
       );
       return {
         name: season.name,
-        dateRanges: season.dateRanges.map((range) => ({
+        dateRanges: sortDateRanges(season.dateRanges).map((range) => ({
           startDate: range.startDate,
           endDate: range.endDate,
         })),
@@ -107,13 +108,13 @@ export default function SeasonalPricingManagement() {
     }));
 
   useEffect(() => {
-    if (!ratePlan) return;
+    if (!ratePlan || isEditing) return;
     if (draftPlan) {
       form.setFieldsValue(toFormValues(draftPlan, activeRoomTypes));
     } else {
       form.resetFields();
     }
-  }, [activeRoomTypes, draftPlan, form, ratePlan]);
+  }, [activeRoomTypes, draftPlan, form, isEditing, ratePlan]);
 
   function startEditing() {
     const sourcePlan = draftPlan ?? publishedPlan;
@@ -135,26 +136,27 @@ export default function SeasonalPricingManagement() {
   }
 
   async function save(values: SeasonalPricingFormValues) {
-    const seasons: RoomRateSeasonInput[] = values.seasons.map((season) => ({
-      name: season.name.trim(),
-      dateRanges: season.dateRanges
+    const seasons: RoomRateSeasonInput[] = values.seasons.map((season) => {
+      const dateRanges = season.dateRanges
         .filter((range): range is { startDate: string; endDate: string } =>
           Boolean(range.startDate && range.endDate),
         )
         .map((range) => ({
           startDate: range.startDate,
           endDate: range.endDate,
-        })),
-      roomTypeRates: activeRoomTypes.map((roomType, index) => ({
-        roomTypeId: roomType.id,
-        pricePerNight: season.roomTypeRates[index]?.pricePerNight ?? 0,
-      })),
-    }));
+        }));
 
-    if (await saveDraft(seasons)) {
-      setIsEditing(false);
-      setActiveTab("draft");
-    }
+      return {
+        name: season.name.trim(),
+        dateRanges: sortDateRanges(dateRanges),
+        roomTypeRates: activeRoomTypes.map((roomType, index) => ({
+          roomTypeId: roomType.id,
+          pricePerNight: season.roomTypeRates[index]?.pricePerNight ?? 0,
+        })),
+      };
+    });
+
+    await saveDraft(seasons);
   }
 
   async function activateDraft() {
@@ -329,6 +331,7 @@ export default function SeasonalPricingManagement() {
         <AnnualRatePlanEditor
           form={form}
           roomTypes={activeRoomTypes}
+          year={year}
           isSaving={isSaving}
           onSave={(values) => void save(values)}
           onCancel={cancelEditing}
