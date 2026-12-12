@@ -1,0 +1,267 @@
+.page {
+  min-height: 100vh;
+  background: #fff;
+  color: #252525;
+  font-family: Graphik, "Arial-Fallback", ui-sans-serif, sans-serif;
+}
+
+.header {
+  display: flex;
+  height: 64px;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #ededed;
+  padding: 0 28px;
+}
+
+.logo {
+  display: flex;
+  flex-direction: column;
+  color: inherit;
+  text-decoration: none;
+}
+
+.logo > span {
+  font-family: var(--font-brand);
+  font-size: 24px;
+  letter-spacing: 4px;
+  line-height: 1;
+}
+
+.logo small {
+  margin-top: 3px;
+  font-size: 7px;
+  letter-spacing: 1px;
+  text-align: center;
+}
+
+.signIn {
+  color: inherit;
+  font-size: 13px;
+  text-decoration: none;
+}
+
+.main {
+  width: min(1600px, 92vw);
+  margin: 0 auto;
+  padding: 28px 0 72px;
+}
+
+.title {
+  margin: 0 0 24px;
+  font-size: 38px;
+  font-weight: 400;
+}
+
+.checkoutGrid {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(420px, 0.97fr);
+  align-items: start;
+  gap: clamp(48px, 6.9vw, 108px);
+}
+
+.summaryColumn {
+  min-width: 0;
+}
+
+.mobileTotal {
+  display: none;
+}
+
+.rateSelection {
+  min-width: 0;
+}
+
+.rateOption {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: 12px;
+  border: 1px solid #d5d5d5;
+  padding: 16px 14px;
+  background: #fff;
+}
+
+.selectedRadio {
+  display: grid;
+  width: 18px;
+  height: 18px;
+  place-items: center;
+  margin-top: 2px;
+  border: 1px solid #252525;
+  border-radius: 50%;
+}
+
+.selectedRadio span {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #252525;
+}
+
+.rateDetails h2 {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 500;
+}
+
+.rateDetails p,
+.rateDetails > span {
+  display: block;
+  margin: 6px 0 0;
+  color: #777;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.rateOption > strong {
+  align-self: end;
+  font-size: 16px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.nextStepsNotice {
+  margin: 10px 0 0;
+  color: #777;
+  font-size: 14px;
+}
+
+.status {
+  border: 1px solid #e3e3e3;
+  padding: 20px;
+  color: #555;
+}
+
+.status a {
+  display: inline-block;
+  margin-top: 12px;
+  color: #252525;
+}
+
+@media (max-width: 900px) {
+  .main {
+    width: calc(100% - 48px);
+  }
+
+  .checkoutGrid {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+
+}
+
+@media (max-width: 600px) {
+  .header {
+    position: sticky;
+    top: 0;
+    z-index: 20;
+    height: 56px;
+    padding: 0 16px;
+    background: #fff;
+  }
+
+  .main {
+    display: flex;
+    flex-direction: column;
+    width: calc(100% - 32px);
+    padding-top: 12px;
+  }
+
+  .checkoutGrid {
+    display: contents;
+  }
+
+  .summaryColumn {
+    order: -2;
+    width: calc(100% + 32px);
+    margin: -12px -16px 0;
+  }
+
+  .mobileTotal {
+    position: sticky;
+    top: 56px;
+    z-index: 15;
+    display: block;
+    order: -1;
+    border-bottom: 1px solid #e8e8e8;
+    margin: 0 -16px 16px;
+    background: #f7f7f7;
+    font-size: 13px;
+  }
+
+  .mobileTotal summary {
+    display: flex;
+    min-height: 40px;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 20px;
+    cursor: pointer;
+    list-style: none;
+  }
+
+  .mobileTotal summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .mobileTotal summary > span:first-child {
+    font-weight: 600;
+    white-space: nowrap;
+  }
+
+  .mobileTotal summary > span:last-child {
+    color: #777;
+    white-space: nowrap;
+  }
+
+  .mobileTotalDetails {
+    border-top: 1px solid #e8e8e8;
+    padding: 8px 20px 10px;
+    color: #555;
+    font-size: 12px;
+  }
+
+  .mobileTotalDetails p {
+    margin: 3px 0;
+  }
+
+  .main > nav {
+    order: 0;
+  }
+
+  .title {
+    order: 1;
+    margin-bottom: 16px;
+    font-size: 28px;
+  }
+
+  .status,
+  .rateSelection {
+    order: 2;
+  }
+
+  .rateOption {
+    grid-template-columns: minmax(0, 1fr) 18px;
+    gap: 10px 12px;
+    padding: 18px 14px;
+  }
+
+  .selectedRadio {
+    grid-column: 2;
+    grid-row: 1;
+    justify-self: center;
+    margin-top: 0;
+  }
+
+  .rateDetails {
+    grid-column: 1;
+    grid-row: 1;
+  }
+
+  .rateOption > strong {
+    grid-column: 1 / -1;
+    justify-self: end;
+    font-size: 15px;
+  }
+}

@@ -1,9 +1,10 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { bookingSearchConfig } from "@/config/bookingSearch";
 import { siteConfig } from "@/config/site";
+import { useSearchParamsSnapshot } from "@/shared/hooks/useSearchParamsSnapshot";
 import type {
   BookingDateRange,
   BookingPopoverKind,
@@ -22,8 +23,15 @@ const popupDimensions: Record<BookingPopoverKind, { width: number; height: numbe
   discount: { width: 312, height: 220 },
 };
 
+function readGuestCount(value: string | null, fallback: number, allowZero = false) {
+  const parsed = Number(value);
+  return Number.isInteger(parsed) && (allowZero ? parsed >= 0 : parsed > 0) ? parsed : fallback;
+}
+
 export default function BookingSearchBar({ floatingOnly = false }: { floatingOnly?: boolean }) {
   const router = useRouter();
+  const search = useSearchParamsSnapshot();
+  const searchParams = useMemo(() => new URLSearchParams(search), [search]);
   const [activePopover, setActivePopover] = useState<BookingPopoverKind | null>(null);
   const [popoverAnchor, setPopoverAnchor] = useState<PopoverAnchor | null>(null);
   const [dateRange, setDateRange] = useState<BookingDateRange>({
@@ -39,7 +47,36 @@ export default function BookingSearchBar({ floatingOnly = false }: { floatingOnl
   const [discountCategory, setDiscountCategory] = useState<DiscountCategory>(null);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [showBackToTop, setShowBackToTop] = useState(false);
+  const [searchError, setSearchError] = useState<string | null>(null);
+  const [dateRangeEdited, setDateRangeEdited] = useState(false);
+  const [guestsEdited, setGuestsEdited] = useState(false);
+  const [discountEdited, setDiscountEdited] = useState(false);
   const { isPinned, slotHeight, slotRef, formRef } = useAnimatedBookingPin(!floatingOnly);
+
+  const queryDateRange = {
+    checkIn: searchParams.get("checkIn"),
+    checkOut: searchParams.get("checkOut"),
+  };
+  const activeDateRange = dateRangeEdited
+    ? dateRange
+    : queryDateRange.checkIn || queryDateRange.checkOut
+      ? queryDateRange
+      : dateRange;
+  const hasGuestQuery = ["rooms", "adults", "children", "petsIncluded"]
+    .some((key) => searchParams.has(key));
+  const queryGuests: GuestSelection = {
+    rooms: readGuestCount(searchParams.get("rooms"), 1),
+    adults: readGuestCount(searchParams.get("adults"), 2),
+    children: readGuestCount(searchParams.get("children"), 0, true),
+    petsIncluded: searchParams.get("petsIncluded") === "true",
+  };
+  const activeGuests = guestsEdited || !hasGuestQuery ? guests : queryGuests;
+  const queryDiscount = searchParams.get("discountCategory");
+  const activeDiscountCategory = discountEdited
+    ? discountCategory
+    : queryDiscount === "promotion" || queryDiscount === "company"
+      ? queryDiscount
+      : discountCategory;
 
   // Trên điện thoại form mở dạng toàn màn hình: khóa cuộn nền, Esc để đóng.
   useEffect(() => {
@@ -116,14 +153,18 @@ export default function BookingSearchBar({ floatingOnly = false }: { floatingOnl
 
   const updateDateRange = useCallback((nextRange: BookingDateRange) => {
     setDateRange(nextRange);
+    setDateRangeEdited(true);
+    setSearchError(null);
   }, []);
 
   const updateGuests = useCallback((nextGuests: GuestSelection) => {
     setGuests(nextGuests);
+    setGuestsEdited(true);
   }, []);
 
   const updateDiscountCategory = useCallback((category: DiscountCategory) => {
     setDiscountCategory(category);
+    setDiscountEdited(true);
   }, []);
 
   const scrollToTop = useCallback(() => {
@@ -145,25 +186,23 @@ export default function BookingSearchBar({ floatingOnly = false }: { floatingOnl
 
   const slotStyle = isPinned && slotHeight !== null ? { height: slotHeight } : undefined;
 
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    if (
+      !activeDateRange.checkIn
+      || !activeDateRange.checkOut
+      || activeDateRange.checkOut <= activeDateRange.checkIn
+    ) {
+      event.preventDefault();
+      setSearchError(bookingSearchConfig.dateValidationMessage);
+      return;
+    }
+
+    setSearchError(null);
+    setIsModalOpen(false);
+  }
+
   return (
     <div className={floatingOnly ? styles.floatingOnly : undefined}>
-      <div className={styles.tabsSlot}>
-        <div
-          className={[
-            styles.tabsOuter,
-            isPinned ? styles.tabsHidden : "",
-            activePopover ? styles.popoverOpen : "",
-          ]
-            .filter(Boolean)
-            .join(" ")}
-        >
-          <div className={styles.tabs} aria-label={bookingSearchConfig.tabsLabel}>
-            <span className={styles.activeTab}>{bookingSearchConfig.tabs.hotel}</span>
-            <span className={styles.inactiveTab}>{bookingSearchConfig.tabs.package}</span>
-          </div>
-        </div>
-      </div>
-
       <div
         id={floatingOnly ? undefined : "booking-search"}
         ref={slotRef}
@@ -180,10 +219,10 @@ export default function BookingSearchBar({ floatingOnly = false }: { floatingOnl
           ]
             .filter(Boolean)
             .join(" ")}
-          action={floatingOnly ? `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/#luu-tru` : "#luu-tru"}
+          action={`${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}/phong`}
           method="get"
           role="search"
-          onSubmit={() => setIsModalOpen(false)}
+          onSubmit={handleSubmit}
         >
           <div className={styles.modalHeader}>
             <h2>{bookingSearchConfig.modal.title}</h2>
@@ -198,15 +237,10 @@ export default function BookingSearchBar({ floatingOnly = false }: { floatingOnl
               </svg>
             </button>
           </div>
-          <div className={styles.modalTabs} aria-label={bookingSearchConfig.tabsLabel}>
-            <span className={styles.activeTab}>{bookingSearchConfig.tabs.hotel}</span>
-            <span className={styles.inactiveTab}>{bookingSearchConfig.tabs.package}</span>
-          </div>
-
           <BookingSearchFields
-            dateRange={dateRange}
-            guests={guests}
-            discountCategory={discountCategory}
+            dateRange={activeDateRange}
+            guests={activeGuests}
+            discountCategory={activeDiscountCategory}
             activePopover={activePopover}
             onOpenPopover={openPopover}
           />
@@ -215,6 +249,7 @@ export default function BookingSearchBar({ floatingOnly = false }: { floatingOnl
               ? bookingSearchConfig.editLabel
               : bookingSearchConfig.searchLabel}
           </button>
+          {searchError ? <p className={styles.searchError} role="alert">{searchError}</p> : null}
         </form>
       </div>
 
@@ -295,12 +330,12 @@ export default function BookingSearchBar({ floatingOnly = false }: { floatingOnl
         <BookingPopover
           type={activePopover}
           anchor={popoverAnchor}
-          dateRange={dateRange}
+          dateRange={activeDateRange}
           onDateRangeChange={updateDateRange}
           onDateComplete={closePopover}
-          guests={guests}
+          guests={activeGuests}
           onGuestsChange={updateGuests}
-          discountCategory={discountCategory}
+          discountCategory={activeDiscountCategory}
           onDiscountCategoryChange={updateDiscountCategory}
           onClose={closePopover}
           onCloseAll={() => {

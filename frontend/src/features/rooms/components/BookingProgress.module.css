@@ -1,0 +1,96 @@
+.progress {
+  margin-bottom: 44px;
+}
+
+.track {
+  height: 4px;
+  overflow: hidden;
+  border-radius: 2px;
+  background: #e7e7e7;
+}
+
+.track span {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: #968b80;
+}
+
+.progress ol {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 20px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.progress li {
+  display: flex;
+  align-items: baseline;
+  gap: 4px;
+  color: #b6b6b6;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.stepNumber {
+  flex: 0 0 auto;
+}
+
+.stepLabel {
+  min-width: 0;
+}
+
+.separator {
+  display: none;
+}
+
+.progress .completedStep {
+  color: #252525;
+}
+
+.progress .activeStep {
+  color: #252525;
+  font-weight: 600;
+}
+
+@media (max-width: 600px) {
+  .progress {
+    margin-bottom: 20px;
+  }
+
+  .progress ol {
+    display: flex;
+    align-items: flex-start;
+    gap: 6px;
+    margin-top: 7px;
+  }
+
+  .progress li {
+    min-width: 0;
+    align-items: flex-start;
+    font-size: 11px;
+  }
+
+  .progress .activeStep {
+    flex: 1;
+  }
+
+  .stepLabel {
+    display: none;
+  }
+
+  .activeStep .stepLabel {
+    display: inline;
+  }
+
+  .separator {
+    display: inline;
+    flex: 0 0 auto;
+    margin-left: auto;
+    color: #b6b6b6;
+    font-size: 14px;
+    line-height: 1.2;
+  }
+}

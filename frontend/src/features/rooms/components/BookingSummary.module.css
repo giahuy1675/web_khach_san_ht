@@ -1,0 +1,141 @@
+.summary {
+  border: 1px solid #e3e3e3;
+  background: #fff;
+}
+
+.summary > h2 {
+  margin: 0;
+  border-bottom: 1px solid #ededed;
+  padding: 24px;
+  font-size: 30px;
+  font-weight: 400;
+  line-height: 1.25;
+}
+
+.dateGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 16px;
+  padding: 22px 24px 0;
+}
+
+.compactStay {
+  display: none;
+}
+
+.dateGrid p,
+.roomSummary p {
+  margin: 0;
+  color: #777;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.dateGrid span,
+.dateGrid strong {
+  display: block;
+}
+
+.dateGrid strong {
+  margin-top: 6px;
+  color: #252525;
+  font-size: 15px;
+  font-weight: 400;
+}
+
+.dateGrid small {
+  display: block;
+  margin-top: 4px;
+  color: #777;
+  font-size: 14px;
+}
+
+.stayLength {
+  margin: 18px 24px 20px;
+  font-size: 14px;
+}
+
+.roomSummary {
+  border-top: 1px solid #ededed;
+  padding: 20px 24px;
+}
+
+.roomSummary h3 {
+  margin: 0 0 6px;
+  font-size: 20px;
+  font-weight: 500;
+}
+
+.total {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  border-top: 1px solid #ededed;
+  padding: 20px 24px;
+  background: #f7f7f7;
+  font-size: 19px;
+}
+
+.total strong {
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+@media (max-width: 900px) {
+  .summary {
+    max-width: none;
+  }
+}
+
+@media (max-width: 600px) {
+  .summary {
+    border: 0;
+    background: #f7f7f7;
+  }
+
+  .summary > h2 {
+    border-bottom: 0;
+    padding: 14px 20px 8px;
+    font-size: 22px;
+  }
+
+  .compactStay {
+    display: grid;
+    gap: 4px;
+    border-bottom: 1px solid #e8e8e8;
+    padding: 0 20px 10px;
+  }
+
+  .compactStay p {
+    margin: 0;
+    color: #777;
+    font-size: 12px;
+    line-height: 1.4;
+  }
+
+  .compactStay .compactDates {
+    color: #252525;
+    font-size: 14px;
+    font-weight: 500;
+  }
+
+  .dateGrid {
+    display: none;
+  }
+
+  .stayLength {
+    border-bottom: 1px solid #e8e8e8;
+    margin: 0;
+    padding: 10px 20px;
+    font-size: 13px;
+  }
+
+  .total {
+    display: none;
+  }
+
+  .roomSummary {
+    display: none;
+  }
+}

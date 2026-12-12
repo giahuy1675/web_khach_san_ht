@@ -1,0 +1,85 @@
+.paymentSection {
+  display: grid;
+  gap: 24px;
+}
+
+.methods {
+  display: grid;
+  gap: 16px;
+}
+
+.method {
+  position: relative;
+  display: grid;
+  min-height: 96px;
+  grid-template-columns: 18px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  border: 1px solid #e1e1e1;
+  padding: 18px 24px;
+  color: #252525;
+  cursor: pointer;
+  transition: border-color 160ms ease, background-color 160ms ease;
+}
+
+.method:hover,
+.selected {
+  border-color: #968b80;
+}
+
+.selected {
+  background: #faf9f7;
+}
+
+.input {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.input:focus-visible + .radio {
+  outline: 3px solid rgb(150 139 128 / 35%);
+  outline-offset: 3px;
+}
+
+.radio {
+  display: grid;
+  width: 18px;
+  height: 18px;
+  place-items: center;
+  border: 1px solid #aaa;
+  border-radius: 50%;
+}
+
+.selected .radio {
+  border-color: #75695f;
+}
+
+.radioSelected {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #75695f;
+}
+
+.methodName {
+  font-size: 17px;
+}
+
+.notice {
+  margin: 0;
+  color: #777;
+  font-size: 15px;
+  line-height: 1.6;
+}
+
+@media (max-width: 600px) {
+  .method {
+    gap: 10px;
+    padding: 16px;
+  }
+}

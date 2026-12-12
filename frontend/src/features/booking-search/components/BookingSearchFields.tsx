@@ -145,6 +145,7 @@ export default function BookingSearchFields({
       <input readOnly type="hidden" name="rooms" value={guests.rooms} />
       <input readOnly type="hidden" name="adults" value={guests.adults} />
       <input readOnly type="hidden" name="children" value={guests.children} />
+      <input readOnly type="hidden" name="petsIncluded" value={String(guests.petsIncluded)} />
       <input
         readOnly
         type="hidden"

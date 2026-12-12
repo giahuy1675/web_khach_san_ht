@@ -1,6 +1,13 @@
 import { ApiError, apiClient } from "@/shared/lib/apiClient";
 import { roomRecords } from "../data/rooms";
-import type { PublicRoomTypeDto, Room, RoomDto } from "../types";
+import type {
+  PublicRoomTypeDto,
+  Room,
+  RoomAvailabilityDto,
+  RoomDto,
+  RoomSearchCriteria,
+  RoomSearchResult,
+} from "../types";
 
 function mapRoomDto(dto: RoomDto): Room {
   return {
@@ -33,10 +40,15 @@ function isPublicRoomTypeDto(value: unknown): value is PublicRoomTypeDto {
     (typeof roomType.legacyCode === "string" || roomType.legacyCode === null) &&
     typeof roomType.name === "string" &&
     typeof roomType.description === "string" &&
+    typeof roomType.basePricePerNight === "number" &&
     typeof roomType.areaSqm === "number" &&
     typeof roomType.bedType === "string" &&
     typeof roomType.viewType === "string" &&
+    typeof roomType.maxAdults === "number" &&
+    typeof roomType.maxChildren === "number" &&
     typeof roomType.maxOccupancy === "number" &&
+    typeof roomType.allowsPets === "boolean" &&
+    typeof roomType.roomCount === "number" &&
     Array.isArray(roomType.amenities) &&
     roomType.amenities.every(isRoomAmenity) &&
     Array.isArray(roomType.imageUrls) &&
@@ -49,6 +61,7 @@ function mapPublicRoomTypeDto(dto: PublicRoomTypeDto): Room {
 
   return {
     id: dto.legacyCode ?? dto.code,
+    roomTypeId: dto.id,
     name: dto.name,
     description: dto.description,
     maxGuests: dto.maxOccupancy,
@@ -57,6 +70,17 @@ function mapPublicRoomTypeDto(dto: PublicRoomTypeDto): Room {
     amenities: dto.amenities,
     hasDetailPage: Boolean(staticContent),
   };
+}
+
+function isRoomAvailabilityDto(value: unknown): value is RoomAvailabilityDto {
+  if (typeof value !== "object" || value === null) return false;
+  const result = value as Record<string, unknown>;
+  return typeof result.roomTypeId === "number"
+    && typeof result.name === "string"
+    && typeof result.pricePerNight === "number"
+    && typeof result.availableRooms === "number"
+    && typeof result.nights === "number"
+    && typeof result.totalPrice === "number";
 }
 
 export async function getRooms(): Promise<Room[]> {
@@ -71,4 +95,47 @@ export async function getRoomsFromApi(): Promise<Room[]> {
   }
 
   return payload.map(mapPublicRoomTypeDto);
+}
+
+export async function searchRoomsFromApi(
+  criteria: RoomSearchCriteria,
+): Promise<RoomSearchResult[]> {
+  const guestsPerRoom = Math.ceil(criteria.adults / criteria.rooms);
+  const childrenPerRoom = Math.ceil(criteria.children / criteria.rooms);
+  const params = new URLSearchParams({
+    checkInDate: criteria.checkInDate,
+    checkOutDate: criteria.checkOutDate,
+    adults: String(guestsPerRoom),
+    children: String(childrenPerRoom),
+    petsIncluded: String(criteria.petsIncluded),
+  });
+  const [rooms, payload] = await Promise.all([
+    getRoomsFromApi(),
+    apiClient.request(`api/Bookings/availability?${params.toString()}`),
+  ]);
+
+  if (!Array.isArray(payload) || !payload.every(isRoomAvailabilityDto)) {
+    throw new ApiError("API trả về kết quả tìm phòng không đúng định dạng.", 502);
+  }
+
+  const roomsByTypeId = new Map(
+    rooms.filter((room) => room.roomTypeId !== undefined)
+      .map((room) => [room.roomTypeId, room]),
+  );
+
+  return payload
+    .filter((result) => result.availableRooms >= criteria.rooms)
+    .flatMap((result) => {
+      const room = roomsByTypeId.get(result.roomTypeId);
+      if (!room) return [];
+      return [{
+        roomTypeId: result.roomTypeId,
+        room,
+        checkInDate: criteria.checkInDate,
+        checkOutDate: criteria.checkOutDate,
+        pricePerNight: result.pricePerNight * criteria.rooms,
+        totalPrice: result.totalPrice * criteria.rooms,
+        nights: result.nights,
+      }];
+    });
 }

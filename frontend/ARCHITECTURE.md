@@ -27,6 +27,8 @@ src/
 │   │   ├── dang-ky/page.tsx     # Trang đăng ký
 │   │   ├── dang-nhap/page.tsx   # Trang đăng nhập
 │   │   └── layout.tsx           # Layout tài khoản
+│   ├── (checkout)/
+│   │   └── dat-phong/page.tsx   # Bước chọn giá khi đặt phòng
 │   ├── (site)/
 │   │   ├── phong/               # Danh sách và chi tiết phòng
 │   │   ├── layout.tsx           # Header/footer website
@@ -120,8 +122,17 @@ src/
 │   │   └── index.ts
 │   └── rooms/
 │       ├── components/RoomList.tsx
+│       ├── components/RoomSearchResults.tsx
+│       ├── components/RoomSearchResultCard.tsx
+│       ├── components/BookingRateSelection.tsx
+│       ├── components/BookingActions.tsx
+│       ├── components/BookingProgress.tsx
+│       ├── components/BookingPaymentMethods.tsx
+│       ├── components/BookingSummary.tsx
+│       ├── components/BookingGuestDetailsForm.tsx
 │       ├── data/rooms.ts
 │       ├── hooks/useRooms.ts
+│       ├── hooks/useRoomSearch.ts
 │       ├── services/roomsService.ts
 │       ├── types.ts
 │       └── index.ts
@@ -138,6 +149,7 @@ src/
 │   │       ├── MegaMenu.module.css
 │   │       └── SiteLayout.tsx
 │   ├── hooks/useAppNotification.ts
+│   ├── hooks/useSearchParamsSnapshot.ts
 │   ├── lib/
 │   │   ├── apiClient.ts
 │   │   └── authSession.ts
@@ -158,7 +170,7 @@ tsconfig.json
 - UI không gọi API; hook điều phối trạng thái, service lấy dữ liệu và ánh xạ DTO sang model.
 - Mọi request REST phải đi qua `shared/lib/apiClient.ts`; cấu hình API origin bằng `NEXT_PUBLIC_API_BASE_URL` (local backend mặc định `https://localhost:7068`).
 - Local development: copy `.env.example` to `.env.local`; backend chỉ lắng nghe HTTPS trên cổng `7068` và Development cho phép frontend origin `http://localhost:3000`.
-- Dự án vẫn export tĩnh; route groups `(site)` và `(auth)` cung cấp layout riêng mà không làm đổi URL.
+- Dự án vẫn export tĩnh; route groups `(site)`, `(auth)` và `(checkout)` cung cấp layout riêng mà không làm đổi URL.
 - Các nút gọi điện, tìm kiếm và về đầu trang được dùng trên các trang khách hàng; trang chủ giữ thanh tìm kiếm hiện có.
 - Feature `auth` dùng API đăng nhập Identity và đăng ký Customer kèm hồ sơ khách (họ tên, quốc tịch, điện thoại, ngày sinh); access token chỉ được lưu trong session của tab hiện tại.
 - Feature `admin` xác minh vai trò qua `GET /api/Users/me`; frontend role check chỉ điều khiển giao diện, API quản trị vẫn phải tự bảo vệ bằng authorization.
@@ -177,6 +189,7 @@ tsconfig.json
 - Danh sách phòng và tiện nghi hiển thị ID làm mã nội bộ; mã phòng khác với số phòng.
 - Mã hạng phòng là ID số do backend tạo khi lưu và không đổi theo tên. Mã chữ cũ được lưu riêng để giữ đường dẫn phòng tĩnh hiện có; các hạng phòng mới chưa có trang chi tiết tĩnh tương ứng.
 - Trang chủ, danh sách và trang chi tiết phòng lấy ảnh hạng phòng từ `GET /api/RoomTypes`, theo thứ tự quản trị; không có ảnh thì hiển thị thông báo thay vì ảnh demo. Route chi tiết và nội dung khác vẫn dùng dữ liệu tĩnh để giữ static export.
+- Trang chủ luôn giữ carousel duyệt phòng. Tìm phòng gửi bộ lọc ngày/khách bằng native GET đến `/phong`; trang này hiển thị danh sách duyệt phòng khi không có tiêu chí tìm kiếm và kết quả từ `GET /api/Bookings/availability` khi có query. Nút đặt phòng mở `/dat-phong`, tải lại báo giá hiện có và hỗ trợ bước chọn giá, nhập thông tin khách (họ tên, số điện thoại bắt buộc; email và yêu cầu đặc biệt tùy chọn), cùng giao diện bước thanh toán. Khách có thể chọn phương thức mong muốn trên giao diện; lựa chọn chưa được gửi lên backend, form chưa gửi yêu cầu tạo booking, không tự tạo gói giá hoặc giả lập giao dịch. Tồn kho và giá vẫn cần nhân viên xác nhận vì chưa đồng bộ KiotViet.
 - Quy định chung trên trang chi tiết phòng được cấu hình tĩnh trong `config/roomsPage.ts`, không lưu database.
 - Nội dung, SEO, menu và liên hệ đặt trong `config/` hoặc `data/`, không hardcode trong JSX.
 - Màu, font và spacing dùng token trong `styles/tokens.css`; component mới ưu tiên utility Tailwind.

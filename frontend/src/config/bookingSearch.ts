@@ -1,9 +1,4 @@
 export const bookingSearchConfig = {
-  tabsLabel: "Loại hình đặt phòng",
-  tabs: {
-    hotel: "Khách sạn",
-    package: "Khách sạn + Chuyến bay",
-  },
   destinationLabel: "Điểm đến",
   destination: "River Hotel Hà Tiên",
   checkInLabel: "Ngày nhận phòng",
@@ -16,8 +11,9 @@ export const bookingSearchConfig = {
   guestUnit: "Người lớn",
   childUnit: "Trẻ em",
   discountLabel: "Mã giảm giá",
-  searchLabel: "Tìm kiếm",
-  editLabel: "Chỉnh sửa tìm kiếm",
+  searchLabel: "Tìm phòng",
+  dateValidationMessage: "Vui lòng chọn ngày nhận phòng và ngày trả phòng hợp lệ.",
+  editLabel: "Tìm phòng",
   modal: {
     title: "Tìm kiếm",
     openLabel: "Tìm kiếm phòng",

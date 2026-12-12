@@ -33,3 +33,9 @@
 .breadcrumb [aria-current="page"] {
   color: #c2c2c2;
 }
+
+@media (max-width: 760px) {
+  .hideOnMobile {
+    display: none;
+  }
+}

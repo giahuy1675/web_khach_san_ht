@@ -6,5 +6,6 @@ export { default as RoomAmenities } from "./components/RoomAmenities";
 export { default as RecommendedRooms } from "./components/RecommendedRooms";
 export { default as RoomLinkList } from "./components/RoomLinkList";
 export { default as RoomDetailContent } from "./components/RoomDetailContent";
+export { default as BookingRateSelection } from "./components/BookingRateSelection";
 export { getRooms } from "./services/roomsService";
 export type { Room } from "./types";

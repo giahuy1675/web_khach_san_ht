@@ -1,19 +1,8 @@
-.tabsSlot {
-  min-height: 42px;
-}
-
 @media (min-width: 901px) {
-  .tabsSlot {
-    margin-top: -176px;
-  }
-
   .searchSlot {
+    margin-top: -134px;
     margin-bottom: 217px;
   }
-}
-
-.floatingOnly .tabsSlot {
-  display: none;
 }
 
 .floatingOnly .searchSlot {
@@ -26,46 +15,6 @@
   .floatingOnly .searchForm {
     display: none;
   }
-}
-
-.tabsOuter {
-  position: relative;
-  z-index: 1;
-  width: min(1398px, calc(100vw - 32px));
-  margin: 0 0 0 max(16px, calc((100vw - 1398px) / 2));
-}
-
-.tabsHidden {
-  display: none;
-}
-
-.tabs {
-  display: flex;
-  min-height: 42px;
-  align-items: stretch;
-}
-
-.activeTab,
-.inactiveTab {
-  display: flex;
-  min-width: 154px;
-  align-items: center;
-  justify-content: center;
-  border: 1px solid #e6e6e6;
-  padding: 0 24px;
-  font-size: 16px;
-  white-space: nowrap;
-}
-
-.activeTab {
-  border-bottom-color: var(--color-background);
-  background: var(--color-background);
-}
-
-.inactiveTab {
-  margin-left: -1px;
-  background: #f7f7f7;
-  color: var(--color-muted);
 }
 
 .searchSlot {
@@ -128,8 +77,7 @@
 }
 
 .fieldLabel,
-.modalHeader,
-.modalTabs {
+.modalHeader {
   display: none;
 }
 
@@ -250,6 +198,14 @@
   outline-offset: 2px;
 }
 
+.searchError {
+  grid-column: 1 / -1;
+  margin: 0;
+  padding: 0 16px 10px;
+  color: #a33b2f;
+  font-size: 13px;
+}
+
 .pinned .field {
   min-height: 44px;
   gap: 10px;
@@ -356,10 +312,6 @@
 @media (max-width: 900px) {
 
   /* Điện thoại: form mở dạng toàn màn hình khi bấm nút cố định ở đáy. */
-  .tabsSlot {
-    display: none;
-  }
-
   .searchSlot {
     position: static;
     z-index: auto;
@@ -425,33 +377,6 @@
     stroke-width: 1.3;
   }
 
-  .modalTabs {
-    display: flex;
-    flex: 0 0 auto;
-    align-items: flex-end;
-    justify-content: center;
-    margin: 20px 24px 0;
-    border-bottom: 1px solid #e6e6e6;
-  }
-
-  .modalTabs .activeTab,
-  .modalTabs .inactiveTab {
-    min-width: 0;
-    padding: 0 18px;
-    font-size: 14px;
-  }
-
-  .modalTabs .activeTab {
-    min-height: 44px;
-    margin-bottom: -1px;
-    border-bottom: 1px solid #fff;
-  }
-
-  .modalTabs .inactiveTab {
-    min-height: 36px;
-    border-bottom: 0;
-  }
-
   .fieldGroup {
     display: block;
     flex: 0 0 auto;
@@ -488,6 +413,14 @@
     flex: 0 0 auto;
     margin: auto 24px 24px;
     font-size: 15px;
+  }
+
+  .searchForm.modalOpen .searchError {
+    position: absolute;
+    right: 24px;
+    bottom: 100px;
+    left: 24px;
+    padding: 0;
   }
 }
 

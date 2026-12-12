@@ -6,8 +6,9 @@ import { useState } from "react";
 import { roomsPageContent } from "@/config/roomsPage";
 import { siteConfig } from "@/config/site";
 import HotelIcon from "@/shared/components/icons/HotelIcon";
-import { useRooms } from "../hooks/useRooms";
+import { useRoomSearch } from "../hooks/useRoomSearch";
 import type { Room } from "../types";
+import RoomSearchResults from "./RoomSearchResults";
 import styles from "./RoomLinkList.module.css";
 
 function RoomListItem({ room }: { room: Room }) {
@@ -74,14 +75,28 @@ function RoomListItem({ room }: { room: Room }) {
 }
 
 export default function RoomLinkList() {
-  const { rooms, isLoading, error } = useRooms();
+  const { rooms, searchResults, searchCriteria, isLoading, error } = useRoomSearch();
   const { list } = roomsPageContent;
+  const isSearching = searchCriteria !== null;
 
   return (
-    <section id={siteConfig.sections.rooms} className={styles.section} aria-labelledby="rooms-page-title">
-      <h1 id="rooms-page-title">{roomsPageContent.title}</h1>
-      {isLoading ? <p className={styles.status} aria-live="polite">{list.loading}</p>
+    <section
+      id={siteConfig.sections.rooms}
+      className={`${styles.section} ${isSearching ? styles.searchSection : ""}`}
+      aria-labelledby="rooms-page-title"
+    >
+      <h1 id="rooms-page-title">
+        {isSearching ? roomsPageContent.search.pageTitle : roomsPageContent.title}
+      </h1>
+      {isLoading ? (
+        <p className={styles.status} aria-live="polite">
+          {isSearching ? roomsPageContent.search.loading : list.loading}
+        </p>
+      )
         : error ? <p className={styles.status} role="alert">{error}</p>
+          : isSearching && searchResults ? (
+            <RoomSearchResults criteria={searchCriteria} results={searchResults} />
+          )
           : rooms.length === 0 ? <p className={styles.status}>{list.empty}</p>
             : <>
               <p className={styles.count}>{list.count(rooms.length)}</p>

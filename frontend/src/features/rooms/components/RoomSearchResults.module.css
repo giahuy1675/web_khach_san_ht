@@ -1,0 +1,511 @@
+.results {
+  width: min(1440px, calc(100% - 48px));
+  margin: 0 auto;
+}
+
+.summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin-bottom: 24px;
+}
+
+.summary p {
+  margin: 0;
+  color: #77716c;
+  font-size: 14px;
+}
+
+.sortBar {
+  display: flex;
+  min-height: 56px;
+  align-items: center;
+  justify-content: space-between;
+  border-top: 1px solid #e6e3df;
+  border-bottom: 1px solid #e6e3df;
+}
+
+.sortOptions {
+  display: flex;
+  min-height: 56px;
+  align-items: center;
+  gap: 24px;
+}
+
+.sortOptions strong {
+  font-size: 14px;
+  font-weight: 500;
+}
+
+.sortOptions button {
+  position: relative;
+  align-self: stretch;
+  border: 0;
+  padding: 0 4px;
+  background: transparent;
+  color: #9a938c;
+  cursor: pointer;
+  font: inherit;
+  font-size: 12px;
+  text-transform: uppercase;
+}
+
+.sortOptions .sortActive {
+  color: #39332e;
+}
+
+.sortActive::after {
+  position: absolute;
+  right: 0;
+  bottom: -1px;
+  left: 0;
+  height: 2px;
+  background: #39332e;
+  content: "";
+}
+
+.resultCount {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  margin: 30px 0 24px;
+}
+
+.resultCount p {
+  margin: 0;
+  font-size: 18px;
+}
+
+.list {
+  display: grid;
+  gap: 28px;
+}
+
+.card {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(360px, 0.95fr);
+  min-height: clamp(390px, 43.33vw, 624px);
+  border: 1px solid #e4e1dd;
+  background: #fff;
+  font-family: Graphik, "Arial-Fallback", ui-sans-serif, sans-serif;
+}
+
+.image {
+  position: relative;
+  min-height: 390px;
+  overflow: hidden;
+  background: #eeeae6;
+}
+
+.image > img {
+  object-fit: cover;
+}
+
+.desktopImage {
+  display: block;
+}
+
+.mobileGallery {
+  display: none;
+}
+
+.imagePlaceholder {
+  display: grid;
+  height: 100%;
+  min-height: 390px;
+  place-items: center;
+  color: #77716c;
+}
+
+.imageControls {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 22px;
+  padding: 18px;
+  background: linear-gradient(transparent, rgb(0 0 0 / 65%));
+  color: #fff;
+}
+
+.imageControls button {
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+  font-size: 24px;
+}
+
+.content {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  padding: 26px 28px;
+}
+
+.titleRow {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.titleRow h3 {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 500;
+}
+
+.titleRow a {
+  flex: 0 0 auto;
+  color: #65584d;
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.highlights,
+.amenities {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 0;
+  margin: 14px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.highlights li,
+.amenities li {
+  padding: 0 10px;
+  border-left: 1px solid #d8d3ce;
+  color: #68615b;
+  font-size: 12px;
+}
+
+.highlights li:first-child,
+.amenities li:first-child {
+  padding-left: 0;
+  border-left: 0;
+}
+
+.highlights li {
+  color: #252525;
+  font-size: 13px;
+}
+
+.description {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 16px 0;
+  color: #77716c;
+  font-size: 15px;
+  line-height: 1.55;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+.bookingSection {
+  display: contents;
+}
+
+.pricePanel {
+  display: flex;
+  flex-direction: column;
+  margin-top: auto;
+  border: 1px solid #d6d1cc;
+  padding: 16px;
+  background: #fff;
+}
+
+.pricePanel p,
+.pricePanel span,
+.pricePanel small {
+  margin: 0;
+  color: #77716c;
+}
+
+.pricePanel p {
+  color: #4e4943;
+  font-size: 16px;
+}
+
+.pricePanel span {
+  font-size: 14px;
+}
+
+.pricePanel small {
+  font-size: 14px;
+}
+
+.pricePanel strong {
+  margin-top: 4px;
+  font-size: 22px;
+  font-weight: 600;
+}
+
+.pricePanel small {
+  margin-top: 8px;
+  color: #8a4c32;
+}
+
+.contactButton {
+  display: flex;
+  min-height: 50px;
+  align-items: center;
+  justify-content: center;
+  margin-top: 14px;
+  padding: 0 18px;
+  background: #938b83;
+  color: #fff;
+  font-size: 16px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.contactButton:hover,
+.contactButton:focus-visible {
+  background: #756d65;
+}
+
+.empty {
+  border: 1px solid #e4e1dd;
+  padding: 32px;
+  background: #fff;
+  color: #68615b;
+  text-align: center;
+}
+
+@media (min-width: 901px) and (max-width: 1366px) {
+  .card {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    min-height: 0;
+  }
+
+  .image {
+    height: 74.5vw;
+    max-height: 940px;
+    min-height: 0;
+  }
+
+  .imageControls {
+    justify-content: flex-start;
+    padding-left: 32px;
+  }
+
+  .bookingSection {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin: auto -28px -26px;
+    padding: 18px 28px 26px;
+    background: #fafafa;
+  }
+
+  .pricePanel,
+  .contactButton {
+    margin-top: 0;
+  }
+}
+
+@media (min-width: 761px) and (max-width: 900px) {
+  .card {
+    grid-template-columns: 1fr;
+    min-height: 0;
+    border: 0;
+  }
+
+  .image {
+    width: calc(100% + 24px);
+    height: 42vw;
+    max-height: 360px;
+    min-height: 0;
+    overflow: visible;
+  }
+
+  .image > .desktopImage {
+    display: none;
+  }
+
+  .imageControls {
+    justify-content: flex-start;
+    padding-left: 24px;
+  }
+
+  .imagePlaceholder {
+    height: 100%;
+    min-height: 0;
+  }
+
+  .mobileGallery {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding-left: 4px;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .mobileGallery::-webkit-scrollbar {
+    display: none;
+  }
+
+  .mobileSlide {
+    position: relative;
+    flex: 0 0 calc(100vw - 61px);
+    height: 100%;
+    overflow: hidden;
+    background: #eeeae6;
+    scroll-snap-align: center;
+  }
+
+  .mobileSlide img {
+    object-fit: cover;
+  }
+
+  .content {
+    padding: 22px 18px;
+  }
+
+  .bookingSection {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin: 0 -42px -22px;
+    padding: 18px;
+    background: #fafafa;
+  }
+
+  .pricePanel,
+  .contactButton {
+    margin-top: 0;
+  }
+}
+
+@media (max-width: 760px) {
+  .results {
+    width: calc(100% - 32px);
+  }
+
+  .summary {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .sortOptions {
+    gap: 14px;
+  }
+
+  .sortOptions strong {
+    font-size: 12px;
+  }
+
+  .sortOptions button {
+    font-size: 10px;
+  }
+
+  .resultCount {
+    margin: 22px 0 16px;
+  }
+
+  .resultCount p {
+    font-size: 15px;
+  }
+
+  .card {
+    grid-template-columns: 1fr;
+    min-height: 0;
+    border: 0;
+  }
+
+  .image,
+  .imagePlaceholder {
+    min-height: 250px;
+  }
+
+  .image {
+    width: calc(100% + 32px);
+    height: 56vw;
+    max-height: 240px;
+    min-height: 0;
+    margin-left: -16px;
+    overflow: visible;
+  }
+
+  .image > .desktopImage {
+    display: none;
+  }
+
+  .imageControls {
+    justify-content: flex-start;
+    padding-left: 24px;
+  }
+
+  .imagePlaceholder {
+    height: 100%;
+    min-height: 0;
+  }
+
+  .mobileGallery {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    gap: 8px;
+    overflow-x: auto;
+    overflow-y: hidden;
+    padding-left: 20px;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .mobileGallery::-webkit-scrollbar {
+    display: none;
+  }
+
+  .mobileSlide {
+    position: relative;
+    flex: 0 0 calc(100vw - 38px);
+    height: 100%;
+    overflow: hidden;
+    background: #eeeae6;
+    scroll-snap-align: center;
+  }
+
+  .mobileSlide img {
+    object-fit: cover;
+  }
+
+  .content {
+    padding: 22px 18px;
+  }
+
+  .bookingSection {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    margin: 0 -34px -22px;
+    padding: 18px;
+    background: #fafafa;
+  }
+
+  .pricePanel {
+    border: 0;
+    padding: 0;
+    background: transparent;
+  }
+
+  .contactButton {
+    margin-top: 0;
+  }
+}
