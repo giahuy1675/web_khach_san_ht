@@ -23,4 +23,4 @@ npm run build
 
 GitHub Actions triển khai nhánh `main` lên GitHub Pages. Đặt nguồn Pages thành **GitHub Actions** trong phần cài đặt repository.
 
-Để triển khai cả frontend, ASP.NET Core API và PostgreSQL trên Ubuntu bằng Docker Compose, xem hướng dẫn [`deploy/README.md`](./deploy/README.md). Cấu hình này không thay thế hoặc tắt static export/GitHub Pages.
+Để triển khai frontend và ASP.NET Core API trên Ubuntu bằng Docker Compose với PostgreSQL được Supabase quản lý, xem hướng dẫn [`deploy/README.md`](./deploy/README.md). Cấu hình này không thay thế hoặc tắt static export/GitHub Pages.

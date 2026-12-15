@@ -1,8 +1,8 @@
 # Ubuntu deployment
 
-This deployment runs the Next.js site, ASP.NET Core API, PostgreSQL 17 and Caddy
-with Docker Compose. Only Caddy publishes ports 80 and 443; PostgreSQL and the
-API remain on a private Docker network. The frontend remains compatible with
+This deployment runs the Next.js site, ASP.NET Core API and Caddy with Docker
+Compose. PostgreSQL is hosted by Supabase; the API connects to it over TLS.
+Only Caddy publishes ports 80 and 443. The frontend remains compatible with
 the existing GitHub Pages static-export build.
 
 ## 1. Prepare Ubuntu
@@ -16,7 +16,7 @@ docker compose version
 ```
 
 Allow inbound TCP ports 80 and 443 in the Ubuntu firewall and any router or
-cloud firewall. Do not expose PostgreSQL port 5432 to the internet.
+cloud firewall. Do not expose a PostgreSQL port from the Ubuntu VM.
 
 ## 2. Copy the project and configure it
 
@@ -26,12 +26,28 @@ Copy/clone the repository to Ubuntu, then from its root:
 cd deploy
 cp .env.example .env
 chmod 600 .env
-openssl rand -hex 32
 ```
 
-Edit `.env`:
+Create a Supabase project in a region close to the Ubuntu VM. Generate a
+database password with `openssl rand -hex 32` and set it when creating the
+project; this avoids special-character parsing in Compose. Keep it private.
+In the Supabase dashboard, open
+**Connect**, select **Session pooler**, then copy the connection details into
+`deploy/.env`:
 
-- Set `POSTGRES_PASSWORD` and `APP_DB_PASSWORD` to different generated values.
+- `SUPABASE_DB_HOST`: the pooler host.
+- `SUPABASE_DB_PORT`: the port shown for Session pooler (usually `5432`).
+- `SUPABASE_DB_NAME`: the database name shown (usually `postgres`).
+- `SUPABASE_DB_USER`: the complete pooler username shown (often
+  `postgres.<project-ref>`).
+- `SUPABASE_DB_PASSWORD`: the Supabase database password.
+
+Use the **Session pooler**, not the Transaction pooler: the API is a persistent
+ASP.NET Core service and the VM may have IPv4-only outbound networking. The
+Compose file enforces TLS with `SSL Mode=Require`.
+
+Also edit:
+
 - Set `PUBLIC_ORIGIN` to the exact browser origin, without a trailing slash or
   `/api`. For LAN testing, use `http://<ubuntu-lan-ip>`.
 - Keep `SITE_ADDRESS=:80` for LAN-only HTTP testing. For a public site, point
@@ -40,59 +56,71 @@ Edit `.env`:
   public DNS and inbound ports 80/443 must work.
 - Add Cloudinary values if image uploads are needed.
 
+The repository's `.env.example` contains placeholders only. Never commit
+`deploy/.env` or paste database credentials into chat.
+
+If you already started the PostgreSQL container from the earlier deployment
+configuration, keep it as a temporary fallback until the Supabase database is
+verified. After updating the repository and `.env`, stop the old stack with
+`sudo docker compose down --remove-orphans`; do not add `-v`.
+
 The Compose network uses `172.30.0.0/24` so the API can trust only Caddy's
 forwarded headers. If that subnet conflicts with another Docker or host
 network, change the network subnet and update both the Caddy/ API addresses
 and `ReverseProxy__KnownProxyIp` in `compose.yml`.
 
-## 3. Transfer the existing PostgreSQL database
+## 3. Transfer the existing PostgreSQL database to Supabase
 
-Create a custom-format dump from the Windows machine where the current database
-is running. Use the actual database, username and port from your local
-connection string; do not put the database password in the command:
+Create a custom-format dump on the Windows machine where the current PostgreSQL
+database is running. Use its actual database name and username; do not put the
+local database password in the command:
 
 ```powershell
 pg_dump --host localhost --port 5432 --username YOUR_LOCAL_DB_USER `
   --dbname YOUR_LOCAL_DB_NAME --format=custom --file .\hotel.dump
 ```
 
-If `pg_dump` is not on `PATH`, run it from the PostgreSQL `bin` directory. Keep
-the dump private; it contains guest and booking data. Transfer it securely to
-Ubuntu, for example from PowerShell:
+If `pg_dump` is not on `PATH`, run it from the PostgreSQL `bin` directory.
+Keep the dump private; it contains guest and booking data. Do not put it in the
+Git repository.
+
+Restore the dump to the Supabase project from Windows using the **Session
+pooler** host and username from Supabase **Connect**:
 
 ```powershell
-scp .\hotel.dump YOUR_UBUNTU_USER@YOUR_UBUNTU_HOST:/tmp/hotel.dump
+pg_restore --verbose --no-owner --no-acl --clean --if-exists `
+  --host YOUR_SUPABASE_HOST --port YOUR_SUPABASE_PORT `
+  --username YOUR_SUPABASE_USER --dbname YOUR_SUPABASE_DB `
+  --password .\hotel.dump
 ```
 
-On Ubuntu, start only PostgreSQL, copy the dump into its container, and restore
-it as the application role. Do this before starting the API:
+Enter the Supabase database password when prompted. Restore into a new project
+or a database with no application data; `--clean` removes matching objects in
+the target database. PostgreSQL server roles are not migrated; the hotel's
+application users are stored in database tables and are included in the dump.
+Keep the Windows dump until the deployed website and data have been checked.
 
-```bash
-cd /path/to/web_khach_san_ht/deploy
-docker compose up -d db
-docker compose cp /tmp/hotel.dump db:/tmp/hotel.dump
-docker compose exec -T db sh -lc \
-  'pg_restore --username "$POSTGRES_USER" --dbname "$APP_DB_NAME" --clean --if-exists --no-owner --no-acl --role="$APP_DB_USER" /tmp/hotel.dump'
-docker compose exec -T db rm -f /tmp/hotel.dump
-rm -f /tmp/hotel.dump
-```
-
-When prompted for the local PostgreSQL password on Windows, enter it securely.
-The target database and application role are created by the PostgreSQL init
-script on the first start. The `postgres_data` volume is persistent; changing
-database credentials in `.env` later does not change credentials already
-stored in that volume.
-
-If you are starting with an empty database instead of restoring a dump, set
-`APPLY_MIGRATIONS_ON_STARTUP=true` before starting the API so EF Core creates
-the schema. After a successful migration, set it back to `false`. Migrations
-create the schema only: production startup does not seed demo rooms, roles or
-users. Provision real hotel inventory and an administrator securely before
-opening a fresh installation to users.
+The dump includes the EF migration history. Set
+`APPLY_MIGRATIONS_ON_STARTUP=true` for the first API startup so any pending
+migrations are applied, then set it back to `false`. If starting with an empty
+Supabase database instead of restoring a dump, migrations create the schema
+only; production does not seed demo rooms, roles or users. Provision real hotel
+inventory and an administrator securely before opening a fresh installation
+to users.
 
 ## 4. Start and check the application
 
-From `deploy/`:
+After the Supabase restore succeeds, update the VM's code and configure it:
+
+```bash
+cd ~/Desktop/web_khach_san_ht
+git pull origin main
+cd deploy
+```
+
+Update `.env` with the Supabase connection details and set
+`APPLY_MIGRATIONS_ON_STARTUP=true` for the first API startup. Then from
+`deploy/` run:
 
 ```bash
 docker compose config --quiet
@@ -101,10 +129,9 @@ docker compose ps
 docker compose logs --tail=100 api frontend caddy
 ```
 
-For an empty database, enable migrations in `.env` before `up`. For a restored
-database, the existing migration history is preserved by `pg_dump`; only enable
-migrations when intentionally applying a pending schema change. Run one API
-instance while applying migrations.
+For the first run, enable migrations in `.env` before `up`; turn the setting
+off again after the API starts successfully. Run only one API instance while
+applying migrations.
 
 Visit `http://<ubuntu-lan-ip>` for LAN testing, or `https://<domain>` once DNS
 and firewall rules are ready. If Cloudflare is added later, use a supported
@@ -118,17 +145,18 @@ Rebuild after code changes:
 docker compose up -d --build
 ```
 
-Back up the live database to a file on the Ubuntu host:
+Back up the live database using `pg_dump` from a machine that can reach the
+Supabase endpoint. Use the Supabase database host, username, database and port:
 
-```bash
-docker compose exec -T db sh -lc \
-  'pg_dump --username "$POSTGRES_USER" --dbname "$APP_DB_NAME" --format=custom' \
-  > hotel-$(date +%F).dump
-chmod 600 hotel-*.dump
+```powershell
+pg_dump --host YOUR_SUPABASE_HOST --port YOUR_SUPABASE_PORT `
+  --username YOUR_SUPABASE_USER --dbname YOUR_SUPABASE_DB `
+  --format=custom --file .\hotel-backup.dump
 ```
 
-Copy backups to separate protected storage. A Docker volume is persistence,
-not a backup. Test restores periodically before relying on backups.
+Enter the database password when prompted. Follow the backup retention and
+point-in-time recovery options available for your Supabase plan, and keep
+separate protected backups. Test restores periodically.
 
 To inspect logs:
 
@@ -137,11 +165,12 @@ docker compose logs -f api
 docker compose logs -f caddy
 ```
 
-To stop services without deleting database or Caddy data:
+To stop the web services without affecting the Supabase database:
 
 ```bash
 docker compose down
 ```
 
-Do not use `docker compose down -v` unless you intentionally want to delete all
-persistent database and Caddy data.
+Do not put the Supabase database password in frontend variables or source
+control. Supabase manages the database; Docker on Ubuntu runs only the web
+services and reverse proxy.

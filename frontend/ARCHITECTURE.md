@@ -199,6 +199,7 @@ tsconfig.json
 ## Triển khai Ubuntu
 
 - Cấu hình Docker Compose, Caddy, PostgreSQL và hướng dẫn backup/restore nằm trong [`deploy/`](../deploy/README.md); Docker deployment chạy Next.js server, không bật `GITHUB_PAGES`.
+- Database production dùng PostgreSQL được Supabase quản lý; API kết nối bằng connection string bí mật ở backend, không truy cập PostgreSQL trực tiếp từ trình duyệt.
 - Giữ nguyên cấu hình static export và GitHub Pages hiện có; thay đổi deployment server không được làm đổi `basePath` hoặc output tĩnh.
 - `PUBLIC_ORIGIN` là origin trình duyệt dùng cho CORS và được build vào `NEXT_PUBLIC_API_BASE_URL`; Caddy chuyển tiếp `/api/*` đến API và các đường dẫn còn lại đến frontend.
 - Secret PostgreSQL và Cloudinary chỉ đặt trong `deploy/.env` trên máy deploy; không commit file này hoặc đưa secret vào biến `NEXT_PUBLIC_*`.
