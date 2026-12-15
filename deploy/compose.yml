@@ -27,7 +27,8 @@ services:
         NEXT_PUBLIC_API_BASE_URL: ${PUBLIC_ORIGIN:?Set PUBLIC_ORIGIN in deploy/.env}
     restart: unless-stopped
     networks:
-      - hotel
+      hotel:
+        ipv4_address: 172.30.0.5
 
   caddy:
     image: caddy:2-alpine
