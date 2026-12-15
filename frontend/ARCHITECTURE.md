@@ -4,7 +4,7 @@
 
 - Dự án: website giới thiệu River Hotel Hà Tiên, quy mô nhỏ.
 - Stack: Next.js 16 App Router, TypeScript strict, Tailwind CSS 4.
-- Deploy: static export lên GitHub Pages; backend ASP.NET Core API được cấu hình qua biến môi trường; auth email/mật khẩu thuộc feature `auth`.
+- Deploy: hỗ trợ static export lên GitHub Pages và triển khai server bằng Docker Compose; backend ASP.NET Core API được cấu hình qua biến môi trường; auth email/mật khẩu thuộc feature `auth`.
 - Nội dung phòng hiện đặt trong feature; không tạo dữ liệu phòng giả khi chưa được xác nhận.
 - Tổ chức theo feature để phần giao diện, hook, service và kiểu dữ liệu nằm cùng domain.
 
@@ -195,6 +195,13 @@ tsconfig.json
 - Màu, font và spacing dùng token trong `styles/tokens.css`; component mới ưu tiên utility Tailwind.
 - Font tiêu đề thương hiệu ưu tiên Times New Roman để dấu tiếng Việt hiển thị đầy đủ.
 - TypeScript bật `strict`; không dùng `any`. Component nên nhỏ hơn khoảng 150 dòng và chỉ có một trách nhiệm.
+
+## Triển khai Ubuntu
+
+- Cấu hình Docker Compose, Caddy, PostgreSQL và hướng dẫn backup/restore nằm trong [`deploy/`](../deploy/README.md); Docker deployment chạy Next.js server, không bật `GITHUB_PAGES`.
+- Giữ nguyên cấu hình static export và GitHub Pages hiện có; thay đổi deployment server không được làm đổi `basePath` hoặc output tĩnh.
+- `PUBLIC_ORIGIN` là origin trình duyệt dùng cho CORS và được build vào `NEXT_PUBLIC_API_BASE_URL`; Caddy chuyển tiếp `/api/*` đến API và các đường dẫn còn lại đến frontend.
+- Secret PostgreSQL và Cloudinary chỉ đặt trong `deploy/.env` trên máy deploy; không commit file này hoặc đưa secret vào biến `NEXT_PUBLIC_*`.
 
 ## Thêm feature mới
 

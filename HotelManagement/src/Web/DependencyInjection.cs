@@ -3,6 +3,8 @@ using HotelManagement.Application.Common.Interfaces;
 using HotelManagement.Infrastructure.Data;
 using HotelManagement.Web.Services;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.HttpOverrides;
+using System.Net;
 using System.Text.Json.Serialization;
 
 namespace Microsoft.Extensions.DependencyInjection;
@@ -28,6 +30,24 @@ public static class DependencyInjection
         builder.Services.AddHttpContextAccessor();
 
         builder.Services.AddExceptionHandler<ProblemDetailsExceptionHandler>();
+
+        if (builder.Configuration.GetValue<bool>("ReverseProxy:Enabled"))
+        {
+            var knownProxyIp = builder.Configuration["ReverseProxy:KnownProxyIp"];
+            if (!IPAddress.TryParse(knownProxyIp, out var knownProxyAddress))
+            {
+                throw new InvalidOperationException(
+                    "Configure ReverseProxy:KnownProxyIp with the trusted reverse proxy IP address.");
+            }
+
+            builder.Services.Configure<ForwardedHeadersOptions>(options =>
+            {
+                options.ForwardedHeaders =
+                    ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+                options.ForwardLimit = 1;
+                options.KnownProxies.Add(knownProxyAddress);
+            });
+        }
 
         // Customise default API behaviour
         builder.Services.Configure<ApiBehaviorOptions>(options =>
