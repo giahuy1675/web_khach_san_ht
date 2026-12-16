@@ -1,4 +1,4 @@
-﻿using HotelManagement.Domain.Entities;
+using HotelManagement.Domain.Entities;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 
 namespace HotelManagement.Application.Common.Interfaces;
@@ -44,6 +44,8 @@ public interface IApplicationDbContext
     DbSet<BookingRoomNightlyRate> BookingRoomNightlyRates { get; }
 
     DbSet<Payment> Payments { get; }
+
+    DbSet<KiotVietIntegrationConfig> KiotVietIntegrationConfigs { get; }
 
     Task<int> SaveChangesAsync(CancellationToken cancellationToken);
 }

@@ -1,4 +1,4 @@
-﻿using System.Reflection;
+using System.Reflection;
 using HotelManagement.Application.Common.Interfaces;
 using HotelManagement.Domain.Entities;
 using HotelManagement.Infrastructure.Identity;
@@ -48,6 +48,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
     public DbSet<BookingRoomNightlyRate> BookingRoomNightlyRates => Set<BookingRoomNightlyRate>();
 
     public DbSet<Payment> Payments => Set<Payment>();
+
+    public DbSet<KiotVietIntegrationConfig> KiotVietIntegrationConfigs => Set<KiotVietIntegrationConfig>();
 
     protected override void OnModelCreating(ModelBuilder builder)
     {

@@ -4,6 +4,7 @@ import { useEffect, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  ApiOutlined,
   AppstoreOutlined,
   CalendarOutlined,
   DollarOutlined,
@@ -78,6 +79,11 @@ const items: MenuItem[] = [
             label: "Nhân viên",
             icon: <TeamOutlined />,
           },
+          {
+            key: "/admin/kiotviet",
+            label: "Kết nối KiotViet",
+            icon: <ApiOutlined />,
+          },
         ],
       },
     ],
@@ -124,6 +130,11 @@ const adminPages = [
     path: "/admin/nhan-vien",
     title: "Nhân viên",
     description: "Danh sách tài khoản lễ tân và tạo tài khoản mới.",
+  },
+  {
+    path: "/admin/kiotviet",
+    title: "Kết nối KiotViet",
+    description: "Cấu hình mã bảo mật, gian hàng KiotViet Hotel và kiểm tra kết nối đồng bộ dữ liệu.",
   },
 ] as const;
 

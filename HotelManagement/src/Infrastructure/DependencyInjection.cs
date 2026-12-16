@@ -1,8 +1,9 @@
-﻿using HotelManagement.Application.Common.Interfaces;
+using HotelManagement.Application.Common.Interfaces;
 using HotelManagement.Infrastructure.Data;
 using HotelManagement.Infrastructure.Data.Interceptors;
 using HotelManagement.Infrastructure.Cloudinary;
 using HotelManagement.Infrastructure.Identity;
+using HotelManagement.Infrastructure.KiotViet;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
@@ -57,5 +58,6 @@ public static class DependencyInjection
         builder.Services.Configure<CloudinaryOptions>(
             builder.Configuration.GetSection(CloudinaryOptions.SectionName));
         builder.Services.AddHttpClient<ICloudinaryImageService, CloudinaryImageService>();
+        builder.Services.AddHttpClient<IKiotVietHotelClient, KiotVietHotelClient>();
     }
 }

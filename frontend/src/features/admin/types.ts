@@ -272,3 +272,59 @@ export type SeasonalPricingFormValues = {
     }>;
   }>;
 };
+
+export type KiotVietIntegration = {
+  id: number;
+  connectionName: string;
+  retailer: string;
+  clientId: string | null;
+  publicApiKeyMasked: string;
+  baseUrl: string;
+  isActive: boolean;
+  lastTestedAt: string | null;
+  lastTestSucceeded: boolean | null;
+  lastTestMessage: string | null;
+  remoteRetailerId: number | null;
+  remoteBranchSummary: string | null;
+  lastModified: string;
+};
+
+export type KiotVietBranch = {
+  id: number;
+  name: string;
+  retailerId: number;
+  locationName: string | null;
+  isActive: boolean;
+};
+
+export type KiotVietConnectionTestResult = {
+  isSuccess: boolean;
+  statusCode: number;
+  message: string;
+  retailerId: number | null;
+  branches: KiotVietBranch[];
+};
+
+export type KiotVietTestResponse = {
+  result: KiotVietConnectionTestResult;
+  config: KiotVietIntegration | null;
+};
+
+export type CreateKiotVietIntegrationInput = {
+  connectionName: string;
+  retailer: string;
+  clientId: string | null;
+  publicApiKey: string;
+  baseUrl: string | null;
+  isActive: boolean;
+};
+
+export type UpdateKiotVietIntegrationInput = {
+  connectionName: string;
+  retailer: string;
+  clientId: string | null;
+  publicApiKey: string | null;
+  baseUrl: string | null;
+  isActive: boolean;
+};
+
