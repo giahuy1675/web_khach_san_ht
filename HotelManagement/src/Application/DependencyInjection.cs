@@ -1,5 +1,7 @@
-﻿using System.Reflection;
+using System.Reflection;
 using HotelManagement.Application.Common.Behaviours;
+using HotelManagement.Application.Common.Interfaces;
+using HotelManagement.Application.Integrations.KiotViet;
 using Microsoft.Extensions.Hosting;
 
 namespace Microsoft.Extensions.DependencyInjection;
@@ -21,5 +23,7 @@ public static class DependencyInjection
             cfg.AddOpenBehavior(typeof(ValidationBehaviour<,>));
             cfg.AddOpenBehavior(typeof(PerformanceBehaviour<,>));
         });
+
+        builder.Services.AddScoped<IKiotVietBookingSyncService, KiotVietBookingSyncService>();
     }
 }

@@ -37,7 +37,11 @@ public sealed record BookingDto(
     decimal TotalAmount,
     decimal PaidAmount,
     string? SpecialRequests,
-    IReadOnlyList<BookingRoomDto> Rooms)
+    IReadOnlyList<BookingRoomDto> Rooms,
+    string? KiotVietOrderUuid = null,
+    string? KiotVietOrderCode = null,
+    DateTimeOffset? KiotVietSyncedAt = null,
+    string? KiotVietSyncError = null)
 {
     public static BookingDto FromEntity(Booking booking) => new(
         booking.Id,
@@ -60,7 +64,11 @@ public sealed record BookingDto(
         booking.SpecialRequests,
         booking.BookingRooms
             .Select(ToBookingRoomDto)
-            .ToList());
+            .ToList(),
+        booking.KiotVietOrderUuid,
+        booking.KiotVietOrderCode,
+        booking.KiotVietSyncedAt,
+        booking.KiotVietSyncError);
 
     private static BookingRoomDto ToBookingRoomDto(BookingRoom room)
     {

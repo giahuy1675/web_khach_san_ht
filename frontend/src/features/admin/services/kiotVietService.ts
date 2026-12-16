@@ -3,7 +3,10 @@ import type {
   CreateKiotVietIntegrationInput,
   KiotVietConnectionTestResult,
   KiotVietIntegration,
+  KiotVietRoomMapping,
+  KiotVietRoomMappingOverview,
   KiotVietTestResponse,
+  SaveKiotVietRoomMappingItem,
   UpdateKiotVietIntegrationInput,
 } from "../types";
 
@@ -137,4 +140,53 @@ export async function testKiotVietCredentials(
   }
 
   return payload;
+}
+
+export async function getKiotVietRoomClasses(
+  token: string,
+  integrationConfigId: number,
+): Promise<KiotVietRoomMappingOverview> {
+  const payload = await apiClient.request(
+    `api/KiotVietIntegrations/${integrationConfigId}/room-classes`,
+    { token },
+  );
+
+  if (
+    !isRecord(payload)
+    || typeof payload.integrationConfigId !== "number"
+    || !Array.isArray(payload.remoteRoomClasses)
+    || !Array.isArray(payload.mappings)
+  ) {
+    throw new ApiError("API trả về danh sách hạng phòng KiotViet không đúng định dạng.", 502);
+  }
+
+  return payload as KiotVietRoomMappingOverview;
+}
+
+export async function saveKiotVietRoomMappings(
+  token: string,
+  integrationConfigId: number,
+  mappings: SaveKiotVietRoomMappingItem[],
+): Promise<KiotVietRoomMapping[]> {
+  const payload = await apiClient.request(
+    `api/KiotVietIntegrations/${integrationConfigId}/room-mappings`,
+    {
+      method: "PUT",
+      body: { mappings },
+      token,
+    },
+  );
+
+  if (!Array.isArray(payload)) {
+    throw new ApiError("API trả về ánh xạ hạng phòng không đúng định dạng.", 502);
+  }
+
+  return payload as KiotVietRoomMapping[];
+}
+
+export async function syncBookingToKiotViet(token: string, bookingId: number): Promise<unknown> {
+  return apiClient.request(`api/Bookings/${bookingId}/sync-kiotviet`, {
+    method: "POST",
+    token,
+  });
 }

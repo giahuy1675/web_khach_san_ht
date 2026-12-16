@@ -38,6 +38,14 @@ public class Booking : BaseAuditableEntity
 
     public string? SpecialRequests { get; set; }
 
+    public string? KiotVietOrderUuid { get; set; }
+
+    public string? KiotVietOrderCode { get; set; }
+
+    public DateTimeOffset? KiotVietSyncedAt { get; set; }
+
+    public string? KiotVietSyncError { get; set; }
+
     public IList<BookingRoom> BookingRooms { get; private set; } = new List<BookingRoom>();
 
     public IList<Payment> Payments { get; private set; } = new List<Payment>();

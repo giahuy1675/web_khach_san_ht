@@ -2,7 +2,7 @@ import { roomsPageContent } from "@/config/roomsPage";
 import styles from "./BookingProgress.module.css";
 
 type Props = {
-  activeStep: 0 | 1 | 2;
+  activeStep: 0 | 1 | 2 | 3;
 };
 
 export default function BookingProgress({ activeStep }: Props) {
@@ -13,7 +13,14 @@ export default function BookingProgress({ activeStep }: Props) {
       <div className={styles.track}>
         <span
           style={{
-            width: activeStep === 2 ? "75%" : activeStep === 1 ? "37.5%" : "12.5%",
+            width:
+              activeStep === 3
+                ? "100%"
+                : activeStep === 2
+                  ? "75%"
+                  : activeStep === 1
+                    ? "37.5%"
+                    : "12.5%",
           }}
         />
       </div>

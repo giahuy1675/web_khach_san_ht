@@ -168,6 +168,21 @@ namespace HotelManagement.Infrastructure.Migrations
                     b.Property<int>("GuestId")
                         .HasColumnType("integer");
 
+                    b.Property<string>("KiotVietOrderCode")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("KiotVietOrderUuid")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)");
+
+                    b.Property<string>("KiotVietSyncError")
+                        .HasMaxLength(1000)
+                        .HasColumnType("character varying(1000)");
+
+                    b.Property<DateTimeOffset?>("KiotVietSyncedAt")
+                        .HasColumnType("timestamp with time zone");
+
                     b.Property<DateTimeOffset>("LastModified")
                         .HasColumnType("timestamp with time zone");
 
@@ -510,6 +525,56 @@ namespace HotelManagement.Infrastructure.Migrations
                     b.HasIndex("IsActive");
 
                     b.ToTable("KiotVietIntegrationConfigs");
+                });
+
+            modelBuilder.Entity("HotelManagement.Domain.Entities.KiotVietRoomClassMapping", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("Id"));
+
+                    b.Property<DateTimeOffset>("Created")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("CreatedBy")
+                        .HasColumnType("text");
+
+                    b.Property<int>("KiotVietBranchId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("KiotVietIntegrationConfigId")
+                        .HasColumnType("integer");
+
+                    b.Property<int>("KiotVietRoomClassId")
+                        .HasColumnType("integer");
+
+                    b.Property<string>("KiotVietRoomClassName")
+                        .IsRequired()
+                        .HasMaxLength(200)
+                        .HasColumnType("character varying(200)");
+
+                    b.Property<int>("KiotVietRoomClassVersion")
+                        .HasColumnType("integer");
+
+                    b.Property<DateTimeOffset>("LastModified")
+                        .HasColumnType("timestamp with time zone");
+
+                    b.Property<string>("LastModifiedBy")
+                        .HasColumnType("text");
+
+                    b.Property<int>("RoomTypeId")
+                        .HasColumnType("integer");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("RoomTypeId");
+
+                    b.HasIndex("KiotVietIntegrationConfigId", "RoomTypeId")
+                        .IsUnique();
+
+                    b.ToTable("KiotVietRoomClassMappings");
                 });
 
             modelBuilder.Entity("HotelManagement.Domain.Entities.Payment", b =>
@@ -1143,6 +1208,25 @@ namespace HotelManagement.Infrastructure.Migrations
                         .IsRequired();
 
                     b.Navigation("BookingRoom");
+                });
+
+            modelBuilder.Entity("HotelManagement.Domain.Entities.KiotVietRoomClassMapping", b =>
+                {
+                    b.HasOne("HotelManagement.Domain.Entities.KiotVietIntegrationConfig", "KiotVietIntegrationConfig")
+                        .WithMany()
+                        .HasForeignKey("KiotVietIntegrationConfigId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.HasOne("HotelManagement.Domain.Entities.RoomType", "RoomType")
+                        .WithMany()
+                        .HasForeignKey("RoomTypeId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("KiotVietIntegrationConfig");
+
+                    b.Navigation("RoomType");
                 });
 
             modelBuilder.Entity("HotelManagement.Domain.Entities.Payment", b =>

@@ -1,7 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
-import { Alert, Button, Popconfirm, Space, Tag, Typography } from "antd";
+import { useEffect, useMemo, useState } from "react";
+import { Alert, Button, Popconfirm, Select, Space, Tag, Typography } from "antd";
 import type { TableProps } from "antd";
 import {
   ApiOutlined,
@@ -10,9 +10,15 @@ import {
   EditOutlined,
   PlusOutlined,
   ReloadOutlined,
+  SaveOutlined,
+  SyncOutlined,
 } from "@ant-design/icons";
 import useKiotVietIntegrations from "../hooks/useKiotVietIntegrations";
-import type { KiotVietIntegration } from "../types";
+import type {
+  KiotVietIntegration,
+  KiotVietRoomMapping,
+  SaveKiotVietRoomMappingItem,
+} from "../types";
 import AdminTable from "./AdminTable";
 import KiotVietIntegrationModal from "./KiotVietIntegrationModal";
 import styles from "./RoomTypesManagement.module.css";
@@ -30,6 +36,9 @@ export default function KiotVietIntegrationManagement() {
     isLoading,
     isSaving,
     testingId,
+    roomMappingOverview,
+    isLoadingMappings,
+    isSavingMappings,
     retry,
     createIntegration,
     updateIntegration,
@@ -37,15 +46,30 @@ export default function KiotVietIntegrationManagement() {
     deleteIntegration,
     testSavedIntegration,
     testCredentials,
+    loadRoomClasses,
+    saveRoomMappings,
   } = useKiotVietIntegrations();
 
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [editingItem, setEditingItem] = useState<KiotVietIntegration | null>(null);
+  const [draftMappings, setDraftMappings] = useState<Record<number, number | null>>({});
 
   const activeConfig = useMemo(
     () => items.find((item) => item.isActive) ?? null,
     [items],
   );
+
+  useEffect(() => {
+    if (!activeConfig) return;
+    void loadRoomClasses(activeConfig.id).then((overview) => {
+      if (!overview) return;
+      const next: Record<number, number | null> = {};
+      for (const item of overview.mappings) {
+        next[item.roomTypeId] = item.kiotVietRoomClassId;
+      }
+      setDraftMappings(next);
+    });
+  }, [activeConfig, loadRoomClasses]);
 
   function openCreate() {
     setEditingItem(null);
@@ -55,6 +79,50 @@ export default function KiotVietIntegrationManagement() {
   function openEdit(item: KiotVietIntegration) {
     setEditingItem(item);
     setIsModalOpen(true);
+  }
+
+  async function handleReloadMappings() {
+    if (!activeConfig) return;
+    const overview = await loadRoomClasses(activeConfig.id);
+    if (!overview) return;
+    const next: Record<number, number | null> = {};
+    for (const item of overview.mappings) {
+      next[item.roomTypeId] = item.kiotVietRoomClassId;
+    }
+    setDraftMappings(next);
+  }
+
+  async function handleSaveMappings() {
+    if (!activeConfig || !roomMappingOverview) return;
+    const remoteById = new Map(
+      roomMappingOverview.remoteRoomClasses.map((rc) => [rc.id, rc]),
+    );
+    const payload: SaveKiotVietRoomMappingItem[] = [];
+
+    for (const row of roomMappingOverview.mappings) {
+      const selectedId = draftMappings[row.roomTypeId];
+      if (!selectedId) continue;
+      const remote = remoteById.get(selectedId);
+      if (remote) {
+        payload.push({
+          roomTypeId: row.roomTypeId,
+          kiotVietBranchId: remote.branchId,
+          kiotVietRoomClassId: remote.id,
+          kiotVietRoomClassName: remote.name,
+          kiotVietRoomClassVersion: remote.version,
+        });
+      } else if (row.kiotVietRoomClassId === selectedId && row.kiotVietBranchId) {
+        payload.push({
+          roomTypeId: row.roomTypeId,
+          kiotVietBranchId: row.kiotVietBranchId,
+          kiotVietRoomClassId: selectedId,
+          kiotVietRoomClassName: row.kiotVietRoomClassName ?? "",
+          kiotVietRoomClassVersion: row.kiotVietRoomClassVersion,
+        });
+      }
+    }
+
+    await saveRoomMappings(activeConfig.id, payload);
   }
 
   const columns: TableProps<KiotVietIntegration>["columns"] = [
@@ -172,6 +240,53 @@ export default function KiotVietIntegrationManagement() {
     },
   ];
 
+  const mappingColumns: TableProps<KiotVietRoomMapping>["columns"] = [
+    {
+      title: "Hạng phòng trên Web",
+      dataIndex: "roomTypeName",
+      key: "roomTypeName",
+      render: (name: string, record: KiotVietRoomMapping) => (
+        <span>
+          <strong>{name}</strong> (ID: {record.roomTypeId})
+        </span>
+      ),
+    },
+    {
+      title: "Hạng phòng tương ứng trên KiotViet",
+      key: "kiotVietRoomClassId",
+      render: (_: unknown, record: KiotVietRoomMapping) => {
+        const options = (roomMappingOverview?.remoteRoomClasses ?? []).map((rc) => ({
+          value: rc.id,
+          label: `${rc.name} (${rc.code || rc.id}) · Chi nhánh ${rc.branchId}`,
+        }));
+
+        const currentVal = draftMappings[record.roomTypeId] ?? null;
+        if (currentVal && !options.some((o) => o.value === currentVal) && record.kiotVietRoomClassName) {
+          options.unshift({
+            value: currentVal,
+            label: `${record.kiotVietRoomClassName} (ID: ${currentVal})`,
+          });
+        }
+
+        return (
+          <Select
+            allowClear
+            style={{ minWidth: 320 }}
+            placeholder="Chọn hạng phòng KiotViet"
+            value={currentVal}
+            options={options}
+            onChange={(value) =>
+              setDraftMappings((prev) => ({
+                ...prev,
+                [record.roomTypeId]: value ?? null,
+              }))
+            }
+          />
+        );
+      },
+    },
+  ];
+
   return (
     <div className={styles.page}>
       {activeConfig ? (
@@ -232,6 +347,47 @@ export default function KiotVietIntegrationManagement() {
           locale={{ emptyText: "Chưa có cấu hình kết nối KiotViet nào." }}
         />
       </section>
+
+      {activeConfig ? (
+        <section className={styles.panel} aria-label="Ánh xạ hạng phòng KiotViet">
+          <div className={styles.toolbar}>
+            <div>
+              <strong>Ánh xạ hạng phòng KiotViet ({activeConfig.retailer})</strong>
+              <Typography.Text type="secondary" style={{ display: "block", fontSize: 12 }}>
+                Khi khách đặt phòng trên web, hệ thống sẽ tự động đẩy đơn sang đúng hạng phòng KiotViet đã ánh xạ.
+              </Typography.Text>
+            </div>
+            <Space>
+              <Button
+                icon={<SyncOutlined />}
+                loading={isLoadingMappings}
+                onClick={() => void handleReloadMappings()}
+              >
+                Tải hạng phòng từ KiotViet
+              </Button>
+              <Button
+                type="primary"
+                icon={<SaveOutlined />}
+                loading={isSavingMappings}
+                disabled={!roomMappingOverview}
+                onClick={() => void handleSaveMappings()}
+              >
+                Lưu ánh xạ
+              </Button>
+            </Space>
+          </div>
+
+          <AdminTable<KiotVietRoomMapping>
+            columns={mappingColumns}
+            dataSource={roomMappingOverview?.mappings ?? []}
+            loading={isLoadingMappings}
+            rowKey="roomTypeId"
+            scroll={{ x: "max-content" }}
+            style={{ width: "100%" }}
+            locale={{ emptyText: "Chưa có hạng phòng nào để ánh xạ." }}
+          />
+        </section>
+      ) : null}
 
       <KiotVietIntegrationModal
         open={isModalOpen}

@@ -47,5 +47,7 @@ public interface IApplicationDbContext
 
     DbSet<KiotVietIntegrationConfig> KiotVietIntegrationConfigs { get; }
 
+    DbSet<KiotVietRoomClassMapping> KiotVietRoomClassMappings { get; }
+
     Task<int> SaveChangesAsync(CancellationToken cancellationToken);
 }

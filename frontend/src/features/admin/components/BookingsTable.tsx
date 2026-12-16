@@ -1,9 +1,13 @@
 "use client";
 
 import { useState } from "react";
-import { Button, Tag } from "antd";
+import { Button, Space, Tag, Tooltip } from "antd";
 import type { TableProps } from "antd";
-import { EyeOutlined } from "@ant-design/icons";
+import { ApiOutlined, EyeOutlined } from "@ant-design/icons";
+import useAppNotification from "@/shared/hooks/useAppNotification";
+import { ApiError, getApiErrorMessage } from "@/shared/lib/apiClient";
+import { getAuthSessionToken } from "@/shared/lib/authSession";
+import { syncBookingToKiotViet } from "../services/kiotVietService";
 import { bookingStatusColors, bookingStatusLabels } from "../bookingStatuses";
 import type { BookingStatus, ManagedBooking, ManagedBookingRoom } from "../types";
 import BookingDetails from "./BookingDetails";
@@ -48,8 +52,46 @@ export default function BookingsTable({
   onAssignRoom,
   onChangeStatus,
 }: BookingsTableProps) {
+  const notification = useAppNotification();
   const [selectedBookingId, setSelectedBookingId] = useState<number | null>(null);
+  const [syncingBookingId, setSyncingBookingId] = useState<number | null>(null);
+  const [syncedOverrides, setSyncedOverrides] = useState<Record<number, Partial<ManagedBooking>>>({});
   const selectedBooking = allBookings.find((booking) => booking.id === selectedBookingId) ?? null;
+
+  async function handleSyncKiotViet(booking: ManagedBooking) {
+    const token = getAuthSessionToken();
+    if (!token) return;
+    setSyncingBookingId(booking.id);
+    try {
+      const updated = (await syncBookingToKiotViet(token, booking.id)) as ManagedBooking;
+      setSyncedOverrides((prev) => ({
+        ...prev,
+        [booking.id]: {
+          kiotVietOrderUuid: updated.kiotVietOrderUuid ?? null,
+          kiotVietOrderCode: updated.kiotVietOrderCode ?? null,
+          kiotVietSyncedAt: updated.kiotVietSyncedAt ?? null,
+          kiotVietSyncError: updated.kiotVietSyncError ?? null,
+        },
+      }));
+      if (updated.kiotVietOrderUuid) {
+        notification.success(
+          updated.kiotVietOrderCode
+            ? `Đã đẩy sang KiotViet (${updated.kiotVietOrderCode}).`
+            : "Đã đẩy đặt phòng sang KiotViet.",
+        );
+      } else if (updated.kiotVietSyncError) {
+        notification.error(updated.kiotVietSyncError);
+      }
+    } catch (error) {
+      notification.error(
+        error instanceof ApiError
+          ? getApiErrorMessage(error)
+          : "Không thể đồng bộ đặt phòng sang KiotViet.",
+      );
+    } finally {
+      setSyncingBookingId(null);
+    }
+  }
   const columns: TableProps<ManagedBooking>["columns"] = [
     { title: "Mã đặt phòng", dataIndex: "bookingCode", key: "bookingCode", width: 140 },
     {
@@ -92,6 +134,39 @@ export default function BookingsTable({
       render: (status: BookingStatus) => (
         <Tag color={bookingStatusColors[status]}>{bookingStatusLabels[status]}</Tag>
       ),
+    },
+    {
+      title: "KiotViet",
+      key: "kiotViet",
+      render: (_value: unknown, booking) => {
+        const merged = { ...booking, ...(syncedOverrides[booking.id] ?? {}) };
+        if (merged.kiotVietOrderUuid) {
+          return (
+            <Tag color="green">
+              {merged.kiotVietOrderCode ? `Đã đẩy (${merged.kiotVietOrderCode})` : "Đã đồng bộ"}
+            </Tag>
+          );
+        }
+        return (
+          <Space size={4}>
+            {merged.kiotVietSyncError ? (
+              <Tooltip title={merged.kiotVietSyncError}>
+                <Tag color="red">Lỗi đồng bộ</Tag>
+              </Tooltip>
+            ) : (
+              <Tag>Chưa đẩy</Tag>
+            )}
+            <Button
+              size="small"
+              icon={<ApiOutlined />}
+              loading={syncingBookingId === booking.id}
+              onClick={() => void handleSyncKiotViet(merged)}
+            >
+              Đẩy
+            </Button>
+          </Space>
+        );
+      },
     },
     {
       title: "Thao tác",

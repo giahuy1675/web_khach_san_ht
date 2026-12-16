@@ -30,6 +30,15 @@ public class BookingConfiguration : IEntityTypeConfiguration<Booking>
         builder.Property(b => b.SpecialRequests)
             .HasMaxLength(1000);
 
+        builder.Property(b => b.KiotVietOrderUuid)
+            .HasMaxLength(100);
+
+        builder.Property(b => b.KiotVietOrderCode)
+            .HasMaxLength(100);
+
+        builder.Property(b => b.KiotVietSyncError)
+            .HasMaxLength(1000);
+
         builder.HasOne(b => b.Guest)
             .WithMany(g => g.Bookings)
             .HasForeignKey(b => b.GuestId)

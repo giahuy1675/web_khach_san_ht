@@ -2,10 +2,12 @@ using HotelManagement.Application.Common.Interfaces;
 using HotelManagement.Application.Integrations.KiotViet.Commands.ActivateKiotVietIntegration;
 using HotelManagement.Application.Integrations.KiotViet.Commands.CreateKiotVietIntegration;
 using HotelManagement.Application.Integrations.KiotViet.Commands.DeleteKiotVietIntegration;
+using HotelManagement.Application.Integrations.KiotViet.Commands.SaveKiotVietRoomMappings;
 using HotelManagement.Application.Integrations.KiotViet.Commands.TestKiotVietIntegration;
 using HotelManagement.Application.Integrations.KiotViet.Commands.UpdateKiotVietIntegration;
 using HotelManagement.Application.Integrations.KiotViet.Models;
 using HotelManagement.Application.Integrations.KiotViet.Queries.GetKiotVietIntegrations;
+using HotelManagement.Application.Integrations.KiotViet.Queries.GetKiotVietRoomClasses;
 using HotelManagement.Domain.Constants;
 using Microsoft.AspNetCore.Http.HttpResults;
 
@@ -39,6 +41,12 @@ public sealed class KiotVietIntegrations : IEndpointGroup
 
         groupBuilder.MapPost(TestKiotVietCredentials, "test-credentials")
             .Produces(StatusCodes.Status400BadRequest);
+
+        groupBuilder.MapGet(GetKiotVietRoomClasses, "{id:int}/room-classes")
+            .Produces(StatusCodes.Status404NotFound);
+
+        groupBuilder.MapPut(SaveKiotVietRoomMappings, "{id:int}/room-mappings")
+            .Produces(StatusCodes.Status404NotFound);
     }
 
     [EndpointSummary("List KiotViet integrations")]
@@ -139,6 +147,35 @@ public sealed class KiotVietIntegrations : IEndpointGroup
 
         return TypedResults.Ok(result);
     }
+
+    [EndpointSummary("Get KiotViet room classes and mappings")]
+    [EndpointDescription("Fetches room classes from KiotViet and returns saved mappings for this configuration.")]
+    public static async Task<Ok<KiotVietRoomMappingOverviewDto>> GetKiotVietRoomClasses(
+        int id,
+        ISender sender,
+        CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(new GetKiotVietRoomClassesQuery(id), cancellationToken);
+        return TypedResults.Ok(result);
+    }
+
+    [EndpointSummary("Save KiotViet room mappings")]
+    [EndpointDescription("Saves room type mappings between local room types and KiotViet room classes.")]
+    public static async Task<Ok<IReadOnlyList<KiotVietRoomMappingDto>>> SaveKiotVietRoomMappings(
+        int id,
+        SaveKiotVietRoomMappingsRequest request,
+        ISender sender,
+        CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(
+            new SaveKiotVietRoomMappingsCommand(id, request.Mappings),
+            cancellationToken);
+
+        return TypedResults.Ok(result);
+    }
+
+    public sealed record SaveKiotVietRoomMappingsRequest(
+        IReadOnlyList<SaveKiotVietRoomMappingItem> Mappings);
 
     public sealed record CreateKiotVietIntegrationRequest(
         string ConnectionName,

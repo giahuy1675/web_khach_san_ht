@@ -51,6 +51,8 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>, IApplica
 
     public DbSet<KiotVietIntegrationConfig> KiotVietIntegrationConfigs => Set<KiotVietIntegrationConfig>();
 
+    public DbSet<KiotVietRoomClassMapping> KiotVietRoomClassMappings => Set<KiotVietRoomClassMapping>();
+
     protected override void OnModelCreating(ModelBuilder builder)
     {
         base.OnModelCreating(builder);

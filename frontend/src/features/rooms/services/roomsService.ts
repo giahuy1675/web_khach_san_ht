@@ -139,3 +139,64 @@ export async function searchRoomsFromApi(
       }];
     });
 }
+
+export type CustomerBookingInput = {
+  roomTypeId: number;
+  checkInDate: string;
+  checkOutDate: string;
+  adults: number;
+  children: number;
+  petsIncluded: boolean;
+  guestFullName: string;
+  guestPhoneNumber: string;
+  guestEmail: string | null;
+  specialRequests: string | null;
+};
+
+export type CustomerBookingResult = {
+  id: number;
+  bookingCode: string;
+  guestName: string;
+  guestPhoneNumber: string;
+  checkInDate: string;
+  checkOutDate: string;
+  totalAmount: number;
+  status: string;
+  kiotVietOrderUuid: string | null;
+  kiotVietOrderCode: string | null;
+};
+
+export async function createCustomerBooking(
+  token: string | null,
+  input: CustomerBookingInput,
+): Promise<CustomerBookingResult> {
+  const payload = await apiClient.request("api/Bookings", {
+    method: "POST",
+    body: input,
+    ...(token ? { token } : {}),
+  });
+
+  if (
+    typeof payload !== "object"
+    || payload === null
+    || typeof (payload as Record<string, unknown>).bookingCode !== "string"
+  ) {
+    throw new ApiError("API trả về thông tin đặt phòng không đúng định dạng.", 502);
+  }
+
+  const booking = payload as Record<string, unknown>;
+  return {
+    id: Number(booking.id),
+    bookingCode: booking.bookingCode as string,
+    guestName: String(booking.guestName ?? input.guestFullName),
+    guestPhoneNumber: String(booking.guestPhoneNumber ?? input.guestPhoneNumber),
+    checkInDate: String(booking.checkInDate ?? input.checkInDate),
+    checkOutDate: String(booking.checkOutDate ?? input.checkOutDate),
+    totalAmount: Number(booking.totalAmount ?? 0),
+    status: String(booking.status ?? "Pending"),
+    kiotVietOrderUuid:
+      typeof booking.kiotVietOrderUuid === "string" ? booking.kiotVietOrderUuid : null,
+    kiotVietOrderCode:
+      typeof booking.kiotVietOrderCode === "string" ? booking.kiotVietOrderCode : null,
+  };
+}

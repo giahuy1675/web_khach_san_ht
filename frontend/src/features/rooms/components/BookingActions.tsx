@@ -46,20 +46,24 @@ export default function BookingActions({
           {backLabel}
         </Link>
       )}
-      {continueHref && !continueDisabled ? (
-        onContinue ? (
-          <button
-            className={styles.continueButton}
-            type="button"
-            onClick={() => navigate(continueHref, onContinue)}
-          >
-            {continueLabel}
-          </button>
-        ) : (
-          <Link className={styles.continueButton} href={continueHref}>
-            {continueLabel}
-          </Link>
-        )
+      {!continueDisabled && onContinue ? (
+        <button
+          className={styles.continueButton}
+          type="button"
+          onClick={() => {
+            if (continueHref) {
+              navigate(continueHref, onContinue);
+            } else {
+              onContinue();
+            }
+          }}
+        >
+          {continueLabel}
+        </button>
+      ) : continueHref && !continueDisabled ? (
+        <Link className={styles.continueButton} href={continueHref}>
+          {continueLabel}
+        </Link>
       ) : (
         <button className={styles.continueButton} type="button" disabled>
           {continueLabel}

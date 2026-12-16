@@ -144,6 +144,10 @@ export type ManagedBooking = {
   paidAmount: number;
   specialRequests: string | null;
   rooms: ManagedBookingRoom[];
+  kiotVietOrderUuid?: string | null;
+  kiotVietOrderCode?: string | null;
+  kiotVietSyncedAt?: string | null;
+  kiotVietSyncError?: string | null;
 };
 
 export type RoomAvailabilitySearch = {
@@ -326,5 +330,40 @@ export type UpdateKiotVietIntegrationInput = {
   publicApiKey: string | null;
   baseUrl: string | null;
   isActive: boolean;
+};
+
+export type KiotVietRoomClass = {
+  id: number;
+  branchId: number;
+  code: string;
+  name: string;
+  pricePerNight: number;
+  version: number;
+  totalAvailableRoom: number;
+};
+
+export type KiotVietRoomMapping = {
+  roomTypeId: number;
+  roomTypeName: string;
+  kiotVietBranchId: number | null;
+  kiotVietRoomClassId: number | null;
+  kiotVietRoomClassName: string | null;
+  kiotVietRoomClassVersion: number;
+};
+
+export type KiotVietRoomMappingOverview = {
+  integrationConfigId: number;
+  isRemoteSuccess: boolean;
+  message: string;
+  remoteRoomClasses: KiotVietRoomClass[];
+  mappings: KiotVietRoomMapping[];
+};
+
+export type SaveKiotVietRoomMappingItem = {
+  roomTypeId: number;
+  kiotVietBranchId: number;
+  kiotVietRoomClassId: number;
+  kiotVietRoomClassName: string;
+  kiotVietRoomClassVersion: number;
 };
 

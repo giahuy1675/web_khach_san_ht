@@ -14,7 +14,6 @@ using HotelManagement.Domain.Enums;
 
 namespace HotelManagement.Application.Bookings.Commands.CreateBooking;
 
-[Authorize(Roles = $"{Roles.Customer},{Roles.Administrator},{Roles.Receptionist}")]
 public sealed record CreateBookingCommand(
     int RoomTypeId,
     DateOnly CheckInDate,
@@ -31,17 +30,14 @@ public sealed record CreateBookingCommand(
 
 public sealed class CreateBookingCommandHandler(
     IApplicationDbContext context,
-    IUser user) : IRequestHandler<CreateBookingCommand, BookingDto>
+    IUser user,
+    IKiotVietBookingSyncService kiotVietSyncService) : IRequestHandler<CreateBookingCommand, BookingDto>
 {
     public async Task<BookingDto> Handle(
         CreateBookingCommand request,
         CancellationToken cancellationToken)
     {
         var userId = user.Id;
-        if (string.IsNullOrWhiteSpace(userId))
-        {
-            throw new UnauthorizedAccessException();
-        }
 
         if (!PhoneNumberNormalizer.TryNormalize(
                 request.GuestPhoneNumber,
@@ -137,7 +133,7 @@ public sealed class CreateBookingCommandHandler(
                     quote.PriceBreakdown));
         }
 
-        var isCustomer = user.Roles?.Contains(Roles.Customer) == true;
+        var isCustomer = !string.IsNullOrWhiteSpace(userId) && user.Roles?.Contains(Roles.Customer) == true;
         var guest = isCustomer
             ? await context.Guests
                 .FirstOrDefaultAsync(existingGuest => existingGuest.UserId == userId, cancellationToken)
@@ -199,7 +195,8 @@ public sealed class CreateBookingCommandHandler(
         await context.SaveChangesAsync(cancellationToken);
         await transaction.CommitAsync(cancellationToken);
 
-        return BookingDto.FromEntity(booking);
+        var syncedBooking = await kiotVietSyncService.SyncBookingCreatedAsync(booking.Id, cancellationToken);
+        return syncedBooking ?? BookingDto.FromEntity(booking);
     }
 }
 

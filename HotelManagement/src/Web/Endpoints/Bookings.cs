@@ -2,6 +2,7 @@ using HotelManagement.Application.Bookings.Commands.AssignRoom;
 using HotelManagement.Application.Bookings.Commands.CancelMyBooking;
 using HotelManagement.Application.Bookings.Commands.ChangeBookingStatus;
 using HotelManagement.Application.Bookings.Commands.CreateBooking;
+using HotelManagement.Application.Bookings.Commands.SyncBookingToKiotViet;
 using HotelManagement.Application.Bookings.Models;
 using HotelManagement.Application.Bookings.Queries.GetBookingById;
 using HotelManagement.Application.Bookings.Queries.GetMyBookings;
@@ -24,7 +25,7 @@ public sealed class Bookings : IEndpointGroup
         groupBuilder.MapPost(CreateBooking, "")
             .Produces(StatusCodes.Status400BadRequest)
             .Produces(StatusCodes.Status409Conflict)
-            .RequireAuthorization();
+            .AllowAnonymous();
 
         groupBuilder.MapGet(GetMyBookings, "mine")
             .RequireAuthorization();
@@ -49,6 +50,10 @@ public sealed class Bookings : IEndpointGroup
         groupBuilder.MapPut(ChangeBookingStatus, "{id:int}/status")
             .Produces(StatusCodes.Status404NotFound)
             .Produces(StatusCodes.Status409Conflict)
+            .RequireAuthorization();
+
+        groupBuilder.MapPost(SyncBookingToKiotViet, "{id:int}/sync-kiotviet")
+            .Produces(StatusCodes.Status404NotFound)
             .RequireAuthorization();
     }
 
@@ -185,6 +190,17 @@ public sealed class Bookings : IEndpointGroup
             cancellationToken);
 
         return TypedResults.NoContent();
+    }
+
+    [EndpointSummary("Sync booking to KiotViet")]
+    [EndpointDescription("Manually pushes a booking to the active KiotViet Hotel store.")]
+    public static async Task<Ok<BookingDto>> SyncBookingToKiotViet(
+        int id,
+        ISender sender,
+        CancellationToken cancellationToken)
+    {
+        var result = await sender.Send(new SyncBookingToKiotVietCommand(id), cancellationToken);
+        return TypedResults.Ok(result);
     }
 }
 

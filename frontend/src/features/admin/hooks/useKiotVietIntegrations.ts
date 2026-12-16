@@ -10,6 +10,8 @@ import {
   createKiotVietIntegration as createRequest,
   deleteKiotVietIntegration as deleteRequest,
   getKiotVietIntegrations,
+  getKiotVietRoomClasses as getRoomClassesRequest,
+  saveKiotVietRoomMappings as saveRoomMappingsRequest,
   testKiotVietCredentials as testCredentialsRequest,
   testKiotVietIntegration as testSavedRequest,
   updateKiotVietIntegration as updateRequest,
@@ -18,6 +20,8 @@ import type {
   CreateKiotVietIntegrationInput,
   KiotVietConnectionTestResult,
   KiotVietIntegration,
+  KiotVietRoomMappingOverview,
+  SaveKiotVietRoomMappingItem,
   UpdateKiotVietIntegrationInput,
 } from "../types";
 
@@ -28,6 +32,9 @@ export default function useKiotVietIntegrations() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
   const [testingId, setTestingId] = useState<number | null>(null);
+  const [roomMappingOverview, setRoomMappingOverview] = useState<KiotVietRoomMappingOverview | null>(null);
+  const [isLoadingMappings, setIsLoadingMappings] = useState(false);
+  const [isSavingMappings, setIsSavingMappings] = useState(false);
   const [retryKey, setRetryKey] = useState(0);
 
   const handleAuthError = useCallback(
@@ -225,11 +232,74 @@ export default function useKiotVietIntegrations() {
     }
   }
 
+  const loadRoomClasses = useCallback(
+    async (integrationConfigId: number): Promise<KiotVietRoomMappingOverview | null> => {
+      const token = requireToken();
+      if (!token) return null;
+
+      setIsLoadingMappings(true);
+      try {
+        const overview = await getRoomClassesRequest(token, integrationConfigId);
+        setRoomMappingOverview(overview);
+        if (!overview.isRemoteSuccess) {
+          notification.warning(overview.message);
+        }
+        return overview;
+      } catch (error) {
+        if (!handleAuthError(error)) {
+          notification.error(
+            error instanceof ApiError
+              ? getApiErrorMessage(error)
+              : "Không thể tải danh sách hạng phòng từ KiotViet.",
+          );
+        }
+        return null;
+      } finally {
+        setIsLoadingMappings(false);
+      }
+    },
+    [handleAuthError, notification, requireToken],
+  );
+
+  async function saveRoomMappings(
+    integrationConfigId: number,
+    mappings: SaveKiotVietRoomMappingItem[],
+  ): Promise<boolean> {
+    const token = requireToken();
+    if (!token) return false;
+
+    setIsSavingMappings(true);
+    try {
+      const updated = await saveRoomMappingsRequest(token, integrationConfigId, mappings);
+      setRoomMappingOverview((current) =>
+        current && current.integrationConfigId === integrationConfigId
+          ? { ...current, mappings: updated }
+          : current,
+      );
+      notification.success("Đã lưu ánh xạ hạng phòng KiotViet.");
+      return true;
+    } catch (error) {
+      if (!handleAuthError(error)) {
+        notification.error(
+          error instanceof ApiError
+            ? getApiErrorMessage(error)
+            : "Không thể lưu ánh xạ hạng phòng.",
+        );
+      }
+      return false;
+    } finally {
+      setIsSavingMappings(false);
+    }
+  }
+
   return {
     items,
     isLoading,
     isSaving,
     testingId,
+    roomMappingOverview,
+    isLoadingMappings,
+    isSavingMappings,
     retry: () => setRetryKey((k) => k + 1),
     createIntegration,
     updateIntegration,
@@ -237,5 +307,7 @@ export default function useKiotVietIntegrations() {
     deleteIntegration,
     testSavedIntegration,
     testCredentials,
+    loadRoomClasses,
+    saveRoomMappings,
   };
 }
